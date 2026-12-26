@@ -12,19 +12,28 @@ import java.nio.file.StandardCopyOption;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
+import org.jspecify.annotations.Nullable;
 
 // Một vùng 512x512 khối: màu gốc + độ cao. Bóng đổ tính lúc vẽ nên không lưu vào tệp.
 public final class Region {
 	public static final int SIZE = 512;
 	public static final int THUMB = 128;
-	private static final int MAGIC = 0x53574D31;
+	// Bản đầu: chưa ghi loại cây, chưa ghi mùa.
+	private static final int OLD_MAGIC = 0x53574D31;
+	private static final int MAGIC = 0x53574D32;
 
 	final int[] colors = new int[SIZE * SIZE];
 	final short[] heights = new short[SIZE * SIZE];
+	// Chunk đã quét bằng bản biết phân loại cây, mỗi chunk một bit.
+	private final long[] sorted = new long[16];
+	private final int regionX;
+	private final int regionZ;
 	boolean dirty;
 	long lastUse;
 
-	Region() {
+	Region(int regionX, int regionZ) {
+		this.regionX = regionX;
+		this.regionZ = regionZ;
 		java.util.Arrays.fill(heights, Short.MIN_VALUE);
 	}
 
@@ -43,7 +52,9 @@ public final class Region {
 				}
 			}
 		}
-		dirty |= changed;
+		int bit = (chunkZ & 31) * 32 + (chunkX & 31);
+		dirty |= changed || (sorted[bit >> 6] >>> bit & 1) == 0;
+		sorted[bit >> 6] |= 1L << bit;
 		return changed;
 	}
 
@@ -58,6 +69,12 @@ public final class Region {
 		return false;
 	}
 
+	// Đã có và đổi màu theo mùa được. Chunk từ bản đồ cũ thì chưa, dựng lại từ thế giới là xong.
+	boolean sorted(int chunkX, int chunkZ) {
+		int bit = (chunkZ & 31) * 32 + (chunkX & 31);
+		return (sorted[bit >> 6] >>> bit & 1) != 0 && known(chunkX, chunkZ);
+	}
+
 	// Màu đã đổ bóng theo độ cao khối phía bắc, dạng ABGR để đưa thẳng lên card đồ họa. north = vùng phía bắc (có thể null).
 	int shaded(int x, int z, Region north) {
 		int color = colors[z * SIZE + x];
@@ -65,6 +82,7 @@ public final class Region {
 			return 0;
 		}
 		int height = heights[z * SIZE + x];
+		color = SeasonColors.paint(color, regionX * SIZE + x, height, regionZ * SIZE + z, SeasonColors.current);
 		int behind = z > 0 ? heights[(z - 1) * SIZE + x] : north != null ? north.heights[(SIZE - 1) * SIZE + x] : height;
 		int light = behind == Short.MIN_VALUE || behind == height ? 236 : height > behind ? 255 : 196;
 		int r = (color >> 16 & 255) * light / 236;
@@ -103,6 +121,10 @@ public final class Region {
 		Path temp = file.resolveSibling(file.getFileName() + ".tmp");
 		try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(temp))) {
 			out.writeInt(MAGIC);
+			out.writeInt(SeasonColors.current);
+			for (long bits : sorted) {
+				out.writeLong(bits);
+			}
 			ByteBuffer thumb = ByteBuffer.allocate(THUMB * THUMB * 4);
 			thumb.asIntBuffer().put(thumbnail(north));
 			writePacked(out, thumb.array());
@@ -115,31 +137,45 @@ public final class Region {
 		dirty = false;
 	}
 
-	static Region load(Path file) throws IOException {
+	static Region load(Path file, int regionX, int regionZ) throws IOException {
 		try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(file)))) {
-			checkMagic(in);
+			boolean old = old(in);
+			Region region = new Region(regionX, regionZ);
+			if (!old) {
+				in.readInt();
+				for (int i = 0; i < region.sorted.length; i++) {
+					region.sorted[i] = in.readLong();
+				}
+			}
 			in.skipNBytes(in.readInt());
 			ByteBuffer body = ByteBuffer.wrap(readPacked(in, SIZE * SIZE * 6));
-			Region region = new Region();
 			body.asIntBuffer().get(region.colors);
 			body.position(SIZE * SIZE * 4).slice().asShortBuffer().get(region.heights);
 			return region;
 		}
 	}
 
-	static int[] loadThumbnail(Path file) throws IOException {
+	// null = ảnh thu nhỏ của mùa khác, phải vẽ lại từ cả vùng.
+	static int @Nullable [] loadThumbnail(Path file) throws IOException {
 		try (DataInputStream in = new DataInputStream(Files.newInputStream(file))) {
-			checkMagic(in);
+			if (!old(in)) {
+				if (in.readInt() != SeasonColors.current) {
+					return null;
+				}
+				in.skipNBytes(16 * 8);
+			}
 			int[] thumb = new int[THUMB * THUMB];
 			ByteBuffer.wrap(readPacked(in, THUMB * THUMB * 4)).asIntBuffer().get(thumb);
 			return thumb;
 		}
 	}
 
-	private static void checkMagic(DataInputStream in) throws IOException {
-		if (in.readInt() != MAGIC) {
+	private static boolean old(DataInputStream in) throws IOException {
+		int magic = in.readInt();
+		if (magic != MAGIC && magic != OLD_MAGIC) {
 			throw new IOException("Not a Swift Map region");
 		}
+		return magic == OLD_MAGIC;
 	}
 
 	private static void writePacked(DataOutputStream out, byte[] raw) throws IOException {

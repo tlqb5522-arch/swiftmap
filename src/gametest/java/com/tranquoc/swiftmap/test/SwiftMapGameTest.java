@@ -4,6 +4,7 @@ import com.tranquoc.swiftmap.client.Waypoints;
 import com.tranquoc.swiftmap.client.XaeroPoints;
 import com.tranquoc.swiftmap.core.Layer;
 import com.tranquoc.swiftmap.core.MapWorker;
+import com.tranquoc.swiftmap.core.SeasonColors;
 import com.tranquoc.swiftmap.core.WorldFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -172,6 +173,48 @@ public class SwiftMapGameTest {
 		helper.assertTrue(home != null && home.x == 10 && home.y == 70 && home.z == -20 && home.shown && home.color == 0x55FF55 && home.dimension.equals("minecraft:overworld"), "Sai điểm nhà");
 		helper.assertTrue(!byName.get("Mỏ").shown && byName.get("Mỏ").color == 0xFFFFFF, "Sai điểm mỏ");
 		helper.assertTrue(byName.get("Cổng").dimension.equals("minecraft:the_nether") && byName.get("Sâu").dimension.equals("some_mod:deep/place"), "Sai chiều không gian");
+		helper.succeed();
+	}
+
+	// Mùa Thu, Đông tô lại đúng cỏ và chỗ phủ tuyết mùa; đá để trần thì không đổi. Tuyết mùa không được lưu thành màu trắng.
+	@GameTest
+	public void recolorsBySeason(GameTestHelper helper) throws Exception {
+		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(96, 0, 0)));
+		BlockPos corner = chunk.getPos().getWorldPosition().offset(0, 200, 0);
+		for (int x = 0; x < 16; x++) {
+			for (int z = 0; z < 16; z++) {
+				helper.getLevel().setBlockAndUpdate(corner.offset(x, 0, z), x < 8 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.STONE.defaultBlockState());
+				if (x >= 12) {
+					helper.getLevel().setBlockAndUpdate(corner.offset(x, 1, z), Blocks.SNOW.defaultBlockState());
+				}
+			}
+		}
+		int cx = chunk.getPos().x();
+		int cz = chunk.getPos().z();
+		Path folder = Files.createTempDirectory("swiftmap");
+		MapWorker worker = new MapWorker();
+		int epoch = worker.open(Layer.surface(folder));
+		worker.center(cx, cz);
+		worker.scan(chunk);
+		try {
+			int[] plain = waitFor(worker, epoch, cx, cz);
+			helper.assertTrue(plain[16 + 9] == plain[16 + 13], "Tuyết mùa bị lưu thành màu trắng");
+			worker.season(SeasonColors.AUTUMN);
+			int[] autumn = waitFor(worker, epoch, cx, cz);
+			helper.assertTrue(autumn[16 + 2] != plain[16 + 2] && autumn[16 + 9] == plain[16 + 9], "Mùa Thu tô sai");
+			worker.season(SeasonColors.WINTER);
+			int[] winter = waitFor(worker, epoch, cx, cz);
+			helper.assertTrue(winter[16 + 13] != plain[16 + 13] && winter[16 + 9] == plain[16 + 9], "Mùa Đông tô sai");
+			worker.close(5000);
+			worker = new MapWorker();
+			epoch = worker.open(Layer.surface(folder));
+			worker.season(SeasonColors.NONE);
+			worker.center(cx, cz);
+			helper.assertTrue(java.util.Arrays.equals(plain, waitFor(worker, epoch, cx, cz)), "Hết mùa không trở lại màu gốc");
+		} finally {
+			worker.season(SeasonColors.NONE);
+			worker.close(5000);
+		}
 		helper.succeed();
 	}
 

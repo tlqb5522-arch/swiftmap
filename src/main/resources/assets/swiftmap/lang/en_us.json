@@ -86,5 +86,6 @@
   "swiftmap.structure.witch_hut": "Witch Hut",
   "swiftmap.structure.swamp_hut": "Witch Hut",
   "swiftmap.structure.camp": "Camp",
-  "swiftmap.structure.ruin": "Ruins"
+  "swiftmap.structure.ruin": "Ruins",
+  "swiftmap.option.season_colors": "Season colors"
 }

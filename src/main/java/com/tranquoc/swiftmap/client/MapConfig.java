@@ -32,6 +32,8 @@ public final class MapConfig {
 	public boolean coordinates = true;
 	public boolean biome = true;
 	public boolean season = true;
+	// Cỏ, lá trên bản đồ đổi màu theo mùa của Soulfellow Extras.
+	public boolean seasonColors = true;
 	// Xuống lòng đất thì bản đồ nhỏ tự đổi sang tầng hang.
 	public boolean caves = true;
 	public boolean players = true;

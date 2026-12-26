@@ -1,5 +1,6 @@
 package com.tranquoc.swiftmap.client;
 
+import com.tranquoc.swiftmap.core.ChunkScanner;
 import com.tranquoc.swiftmap.core.Layer;
 import com.tranquoc.swiftmap.core.MapWorker;
 import com.tranquoc.swiftmap.core.WorldFiles;
@@ -20,11 +21,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
@@ -38,6 +42,7 @@ public final class MapSession {
 	private static final long UPLOAD_NANOS = 500_000;
 	private static final int RESCAN_TICKS = 20;
 	// Vào hang, ra hang phải giữ nguyên chừng này nhịp mới đổi bản đồ.
+	private static final Identifier DAPPLED_FOREST = Identifier.withDefaultNamespace("dappled_forest");
 	private static final int CAVE_TICKS = 30;
 
 	private static final MapWorker WORKER = new MapWorker();
@@ -56,6 +61,7 @@ public final class MapSession {
 	private static int centerZ;
 	private static int ticks;
 	private static int caveTicks;
+	private static int season;
 
 	// Bản đồ lớn: chiều và tầng đang xem, null = đang đóng.
 	private static @Nullable ResourceKey<Level> viewDimension;
@@ -108,6 +114,14 @@ public final class MapSession {
 		level = now;
 		changed.clear();
 		caveTicks = 0;
+		if (now != null) {
+			var biomes = now.registryAccess().lookupOrThrow(Registries.BIOME);
+			var server = Minecraft.getInstance().getSingleplayerServer();
+			var stored = server == null ? biomes : server.registryAccess().lookupOrThrow(Registries.BIOME);
+			Biome one = biomes.getValue(DAPPLED_FOREST);
+			Biome two = stored.getValue(DAPPLED_FOREST); // chunk đọc từ tệp dùng sổ của máy chủ
+			ChunkScanner.dappled = biome -> biome == one || biome == two;
+		}
 		if (now == null) {
 			worldFolder = null;
 			epoch = WORKER.open(null);
@@ -174,6 +188,11 @@ public final class MapSession {
 			WORKER.center(x, z);
 		}
 		ticks++;
+		if (CompanionLink.colors() != season) {
+			season = CompanionLink.colors();
+			WORKER.season(season);
+			refreshBigMap();
+		}
 		if (hasCeiling()) {
 			changeLayer(minecraft.player.getBlockY());
 		} else if (ticks % 10 == 0) {
@@ -192,12 +211,12 @@ public final class MapSession {
 		upload();
 	}
 
-	// Vẽ theo tầng 32 khối. Chỉ đổi tầng khi đã qua ranh 4 khối, đi lại sát ranh không bị nhấp nháy.
 	// Đang xem mặt đất (không phải tầng hang hay tầng Nether).
 	static boolean onSurface() {
 		return layer == SURFACE;
 	}
 
+	// Vẽ theo tầng 32 khối. Chỉ đổi tầng khi đã qua ranh 4 khối, đi lại sát ranh không bị nhấp nháy.
 	private static void changeLayer(int y) {
 		if (y >= layer * Layer.HEIGHT - 4 && y < (layer + 1) * Layer.HEIGHT + 4) {
 			return;
