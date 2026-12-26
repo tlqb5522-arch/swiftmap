@@ -8,6 +8,6 @@ public final class McChunk {
 	private McChunk() {}
 
 	public static Biome biome(LevelChunk chunk, int x, int y, int z) {
-		return chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2).value();
+		return chunk.getBiome(x, y, z).value();
 	}
 }
