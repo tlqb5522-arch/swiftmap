@@ -42,6 +42,7 @@ final class MapConfigScreen extends McScreen {
 		toggle("items", () -> config.items, on -> config.items = on);
 		toggle("names", () -> config.namesOnTab, on -> config.namesOnTab = on);
 		toggle("waystones", () -> config.waystones, on -> config.waystones = on);
+		toggle("unseen_waystones", () -> config.unseenWaystones, on -> config.unseenWaystones = on);
 		choice("structures", () -> Component.translatable("swiftmap.structures." + config.structures), () -> config.structures = (config.structures + 1) % 3);
 		toggle("in_world", () -> config.waypointsInWorld, on -> config.waypointsInWorld = on);
 		toggle("death", () -> config.deathPoint, on -> config.deathPoint = on);

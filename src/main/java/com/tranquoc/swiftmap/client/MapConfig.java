@@ -44,6 +44,8 @@ public final class MapConfig {
 	// Giữ phím danh sách người chơi (Tab) để xem tên sinh vật quanh mình.
 	public boolean namesOnTab = true;
 	public boolean waystones = true;
+	// Cả trụ chưa kích hoạt quanh mình (chơi đơn).
+	public boolean unseenWaystones = true;
 	// Công trình trên bản đồ lớn (chơi đơn): 0 tắt, 1 chỉ trên mặt đất, 2 cả dưới lòng đất.
 	public int structures = 2;
 	public boolean waypointsInWorld = true;

@@ -87,5 +87,7 @@
   "swiftmap.structure.swamp_hut": "Witch Hut",
   "swiftmap.structure.camp": "Camp",
   "swiftmap.structure.ruin": "Ruins",
-  "swiftmap.option.season_colors": "Season colors"
+  "swiftmap.option.season_colors": "Season colors",
+  "swiftmap.option.unseen_waystones": "Undiscovered waystones",
+  "swiftmap.unseen_waystone": "Undiscovered waystone"
 }
