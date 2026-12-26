@@ -13,6 +13,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -34,6 +35,8 @@ public final class MapWorker {
 	// Một ô bản đồ lớn 512x512 điểm. step 1: mỗi điểm một khối; step 4: mỗi điểm 4 khối. pixels null = chưa khám phá.
 	public record TileKey(int step, int x, int z) {}
 
+	private record Scan(int epoch, LevelChunk chunk) {}
+
 	public record Tile(int epoch, TileKey key, int[] pixels) {}
 
 	public final ConcurrentLinkedQueue<ChunkImage> chunkImages = new ConcurrentLinkedQueue<>();
@@ -43,7 +46,9 @@ public final class MapWorker {
 
 	private final Object lock = new Object();
 	private final ArrayDeque<Runnable> orders = new ArrayDeque<>();
-	private final Map<Long, LevelChunk> scans = new HashMap<>();
+	// Không khóa chung với luồng phụ: lúc vào game có cả nghìn chunk đến cùng lúc, luồng chính không được đứng chờ.
+	private final ConcurrentHashMap<Long, Scan> scans = new ConcurrentHashMap<>();
+	private volatile boolean sleeping;
 	private final LinkedHashSet<TileKey> tileRequests = new LinkedHashSet<>();
 	private volatile int epoch;
 	private boolean running = true;
@@ -96,9 +101,11 @@ public final class MapWorker {
 	}
 
 	public void scan(LevelChunk chunk) {
-		synchronized (lock) {
-			scans.put(key(chunk.getPos().x(), chunk.getPos().z()), chunk);
-			lock.notifyAll();
+		scans.put(key(chunk.getPos().x(), chunk.getPos().z()), new Scan(epoch, chunk));
+		if (sleeping) {
+			synchronized (lock) {
+				lock.notifyAll();
+			}
 		}
 	}
 
@@ -176,20 +183,24 @@ public final class MapWorker {
 						break;
 					}
 					tile = first(tileRequests);
-					if (tile == null) {
-						chunk = nearestScan();
-					}
-					if (tile == null && chunk == null && windowReady) {
-						try {
-							lock.wait(1000);
-						} catch (InterruptedException e) {
-							break;
+					if (tile == null && windowReady) {
+						sleeping = true;
+						if (scans.isEmpty()) {
+							try {
+								lock.wait(1000);
+							} catch (InterruptedException e) {
+								break;
+							}
 						}
-						if (!orders.isEmpty() || !scans.isEmpty() || !tileRequests.isEmpty()) {
+						sleeping = false;
+						if (!orders.isEmpty() || !tileRequests.isEmpty()) {
 							continue;
 						}
 					}
 				}
+			}
+			if (order == null && tile == null) {
+				chunk = nearestScan();
 			}
 			try {
 				if (order != null) {
@@ -222,17 +233,21 @@ public final class MapWorker {
 	}
 
 	private LevelChunk nearestScan() {
-		long best = 0;
+		Map.Entry<Long, Scan> best = null;
 		long bestDistance = Long.MAX_VALUE;
-		for (long key : scans.keySet()) {
-			long dx = ChunkPos.getX(key) - centerX;
-			long dz = ChunkPos.getZ(key) - centerZ;
+		for (Map.Entry<Long, Scan> entry : scans.entrySet()) {
+			// Chunk của thế giới vừa mở nhưng lệnh mở còn nằm chờ: để vòng sau.
+			if (entry.getValue().epoch() != current) {
+				continue;
+			}
+			long dx = ChunkPos.getX(entry.getKey()) - centerX;
+			long dz = ChunkPos.getZ(entry.getKey()) - centerZ;
 			if (dx * dx + dz * dz < bestDistance) {
 				bestDistance = dx * dx + dz * dz;
-				best = key;
+				best = entry;
 			}
 		}
-		return bestDistance == Long.MAX_VALUE ? null : scans.remove(best);
+		return best != null && scans.remove(best.getKey(), best.getValue()) ? best.getValue().chunk() : null;
 	}
 
 	private void scanNow(LevelChunk chunk) {
