@@ -1,0 +1,78 @@
+package com.tranquoc.swiftmap.client;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.fabricmc.loader.api.FabricLoader;
+
+// config/swiftmap.json. Đổi trong màn hình cài đặt thì có tác dụng ngay.
+public final class MapConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	public static final int[] RADII = {32, 48, 64, 96, 128, 192, 224};
+	public static final int[] SIZES = {72, 88, 104, 120, 144, 168};
+
+	public static MapConfig current = new MapConfig();
+
+	public boolean minimap = true;
+	public boolean round = true;
+	public boolean rotate = true;
+	// 0 trái trên, 1 phải trên, 2 trái dưới, 3 phải dưới.
+	public int corner = 0;
+	public int size = 104;
+	// Số khối nhìn được từ tâm ra mép.
+	public int radius = 64;
+	public boolean coordinates = true;
+	public boolean biome = true;
+	public boolean players = true;
+	public boolean companions = true;
+	public boolean hostiles = true;
+	public boolean animals = true;
+	public boolean waystones = true;
+	public boolean waypointsInWorld = true;
+	public boolean deathPoint = true;
+
+	private static Path file() {
+		return FabricLoader.getInstance().getConfigDir().resolve("swiftmap.json");
+	}
+
+	public static void load() {
+		if (Files.exists(file())) {
+			try (Reader reader = Files.newBufferedReader(file())) {
+				MapConfig read = GSON.fromJson(reader, MapConfig.class);
+				if (read != null) {
+					read.size = Math.clamp(read.size, SIZES[0], SIZES[SIZES.length - 1]);
+					read.radius = Math.clamp(read.radius, RADII[0], RADII[RADII.length - 1]);
+					read.corner = Math.clamp(read.corner, 0, 3);
+					current = read;
+				}
+			} catch (IOException | JsonParseException problem) {
+				SwiftMapClient.LOGGER.warn("Cannot read swiftmap.json, using defaults", problem);
+			}
+		}
+	}
+
+	public static void save() {
+		try (Writer writer = Files.newBufferedWriter(file())) {
+			GSON.toJson(current, writer);
+		} catch (IOException problem) {
+			SwiftMapClient.LOGGER.warn("Cannot save swiftmap.json", problem);
+		}
+	}
+
+	// Giá trị kế trong danh sách; hết thì đứng lại (wrap = false) hoặc quay về đầu.
+	public static int step(int[] choices, int value, int by, boolean wrap) {
+		int at = 0;
+		for (int i = 0; i < choices.length; i++) {
+			if (Math.abs(choices[i] - value) < Math.abs(choices[at] - value)) {
+				at = i;
+			}
+		}
+		int next = at + by;
+		return choices[wrap ? Math.floorMod(next, choices.length) : Math.clamp(next, 0, choices.length - 1)];
+	}
+}

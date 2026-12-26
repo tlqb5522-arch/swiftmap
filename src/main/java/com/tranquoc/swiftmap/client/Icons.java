@@ -1,0 +1,36 @@
+package com.tranquoc.swiftmap.client;
+
+import com.tranquoc.swiftmap.client.mc.McDraw;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+
+// Các hình nhỏ 32x32 vẽ lên bản đồ, đặt theo tâm.
+final class Icons {
+	static final Identifier DOT = image("dot");
+	static final Identifier ARROW = image("arrow");
+	static final Identifier WAYPOINT = image("waypoint");
+	static final Identifier DEATH = image("death");
+	static final Identifier WAYSTONE = image("waystone");
+	static final Identifier ROUND_FRAME = image("frame_round");
+	static final Identifier SQUARE_FRAME = image("frame_square");
+
+	private Icons() {}
+
+	private static Identifier image(String name) {
+		return Identifier.fromNamespaceAndPath(SwiftMapClient.MOD_ID, "textures/gui/" + name + ".png");
+	}
+
+	static void draw(GuiGraphicsExtractor graphics, Identifier image, double x, double y, int size, double angle, int color) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate((float) x, (float) y);
+		if (angle != 0) {
+			graphics.pose().rotate((float) angle);
+		}
+		McDraw.image(graphics, image, -size / 2, -size / 2, size, 32, color);
+		graphics.pose().popMatrix();
+	}
+
+	static void draw(GuiGraphicsExtractor graphics, Waypoints.Waypoint point, double x, double y, int size) {
+		draw(graphics, point.death ? DEATH : WAYPOINT, x, y, size, 0, 0xFF000000 | point.color);
+	}
+}

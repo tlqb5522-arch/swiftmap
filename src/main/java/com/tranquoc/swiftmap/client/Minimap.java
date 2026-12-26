@@ -1,0 +1,172 @@
+package com.tranquoc.swiftmap.client;
+
+import com.tranquoc.swiftmap.client.mc.McDraw;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+// Bản đồ nhỏ. Mỗi khung hình chỉ dán một ảnh có sẵn rồi chấm thêm vài hình nhỏ.
+final class Minimap {
+	private static final int MARGIN = 5;
+	private static final int CIRCLE_PIECES = 24;
+
+	private Minimap() {}
+
+	static void draw(GuiGraphicsExtractor graphics) {
+		Minecraft minecraft = Minecraft.getInstance();
+		MapConfig config = MapConfig.current;
+		LocalPlayer player = minecraft.player;
+		if (!config.minimap || player == null || minecraft.level == null || MapSession.window() == null || minecraft.gui.screen() instanceof WorldMapScreen
+				|| minecraft.getDebugOverlay().showDebugScreen()) {
+			return;
+		}
+		float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+		Vec3 here = player.getPosition(partial);
+		double turn = Math.toRadians(player.getViewYRot(partial) + 180);
+		double angle = config.rotate ? turn : 0;
+		double cos = Math.cos(angle);
+		double sin = Math.sin(angle);
+		float half = config.size / 2f;
+		float scale = half / config.radius;
+		List<Component> lines = lines(minecraft, config, player);
+		int textHeight = lines.size() * 10;
+		boolean right = (config.corner & 1) == 1;
+		boolean bottom = (config.corner & 2) == 2;
+		int left = right ? graphics.guiWidth() - config.size - MARGIN : MARGIN;
+		int top = bottom ? graphics.guiHeight() - config.size - MARGIN - textHeight : MARGIN;
+		float cx = left + half;
+		float cy = top + half;
+
+		graphics.fill(left + (config.round ? config.size / 6 : 1), top + (config.round ? config.size / 6 : 1),
+				left + config.size - (config.round ? config.size / 6 : 1), top + config.size - (config.round ? config.size / 6 : 1), 0xFF101418);
+		boolean smooth = config.rotate || scale * minecraft.getWindow().getGuiScale() < 1.5;
+		McDraw.shape(graphics, MapSession.window().view(), GpuMap.sampler(smooth), points(config.round, cx, cy, half - 1, scale, here, cos, sin),
+				left, top, left + config.size, top + config.size);
+
+		graphics.nextStratum();
+		double edge = half - 4;
+		for (Dots.Dot dot : Dots.dots()) {
+			Vec3 at = dot.entity().getPosition(partial);
+			double dx = (at.x - here.x) * scale;
+			double dz = (at.z - here.z) * scale;
+			double x = dx * cos + dz * sin;
+			double y = -dx * sin + dz * cos;
+			if (inside(config.round, x, y, edge)) {
+				// Ở cao hay thấp hơn nhiều thì mờ đi.
+				int alpha = (int) Mth.clamp(300 - Math.abs(at.y - here.y) * 8, 70, 255);
+				Icons.draw(graphics, Icons.DOT, cx + x, cy + y, dot.named() ? 7 : 5, 0, dot.color() & 0xFFFFFF | alpha << 24);
+			}
+		}
+		for (WaystonesLink.Stone stone : WaystonesLink.stones()) {
+			mark(config, stone.pos().getX() + 0.5 - here.x, stone.pos().getZ() + 0.5 - here.z, scale, cos, sin, edge, false,
+					(x, y) -> Icons.draw(graphics, Icons.WAYSTONE, cx + x, cy + y, 8, 0, -1));
+		}
+		String dimension = MapSession.dimension();
+		for (Waypoints.Waypoint point : Waypoints.all()) {
+			if (point.shown && point.dimension.equals(dimension)) {
+				mark(config, point.x + 0.5 - here.x, point.z + 0.5 - here.z, scale, cos, sin, edge, true, (x, y) -> Icons.draw(graphics, point, cx + x, cy + y, 9));
+			}
+		}
+		Icons.draw(graphics, Icons.ARROW, cx, cy, 9, config.rotate ? 0 : turn, -1);
+
+		Identifier frame = config.round ? Icons.ROUND_FRAME : Icons.SQUARE_FRAME;
+		McDraw.image(graphics, frame, left - 1, top - 1, config.size + 2, 256, -1);
+		Font font = minecraft.font;
+		compass(graphics, font, "N", 0, cx, cy, half, angle, config.round);
+		compass(graphics, font, "E", Math.PI / 2, cx, cy, half, angle, config.round);
+		compass(graphics, font, "S", Math.PI, cx, cy, half, angle, config.round);
+		compass(graphics, font, "W", -Math.PI / 2, cx, cy, half, angle, config.round);
+		for (int i = 0; i < lines.size(); i++) {
+			int width = font.width(lines.get(i));
+			int x = Mth.clamp((int) cx - width / 2, 2, Math.max(2, graphics.guiWidth() - width - 2));
+			graphics.text(font, lines.get(i), x, top + config.size + 3 + i * 10, 0xFFFFFFFF);
+		}
+	}
+
+	private interface At {
+		void draw(double x, double y);
+	}
+
+	// Điểm nằm ngoài khung thì ghim ở mép (pin) để biết hướng.
+	private static void mark(MapConfig config, double worldX, double worldZ, float scale, double cos, double sin, double edge, boolean pin, At at) {
+		double x = (worldX * cos + worldZ * sin) * scale;
+		double y = (-worldX * sin + worldZ * cos) * scale;
+		if (!inside(config.round, x, y, edge)) {
+			if (!pin) {
+				return;
+			}
+			double far = config.round ? Math.sqrt(x * x + y * y) : Math.max(Math.abs(x), Math.abs(y));
+			x *= edge / far;
+			y *= edge / far;
+		}
+		at.draw(x, y);
+	}
+
+	private static boolean inside(boolean round, double x, double y, double edge) {
+		return round ? x * x + y * y <= edge * edge : Math.abs(x) <= edge && Math.abs(y) <= edge;
+	}
+
+	// Mảnh ghép hình tròn hoặc vuông; đỉnh mang tọa độ trong ảnh cuộn vòng 512 khối.
+	private static float[] points(boolean round, float cx, float cy, float half, float scale, Vec3 here, double cos, double sin) {
+		double u = here.x - Math.floor(here.x / GpuMap.SIZE) * GpuMap.SIZE;
+		double v = here.z - Math.floor(here.z / GpuMap.SIZE) * GpuMap.SIZE;
+		float[] points = new float[round ? CIRCLE_PIECES * 16 : 16];
+		if (!round) {
+			put(points, 0, cx, cy, -half, -half, scale, u, v, cos, sin);
+			put(points, 4, cx, cy, -half, half, scale, u, v, cos, sin);
+			put(points, 8, cx, cy, half, half, scale, u, v, cos, sin);
+			put(points, 12, cx, cy, half, -half, scale, u, v, cos, sin);
+			return points;
+		}
+		double step = Math.PI * 2 / (CIRCLE_PIECES * 2);
+		for (int i = 0; i < CIRCLE_PIECES; i++) {
+			int at = i * 16;
+			put(points, at, cx, cy, 0, 0, scale, u, v, cos, sin);
+			for (int corner = 0; corner < 3; corner++) {
+				// Ngược chiều kim đồng hồ trên màn hình, cùng chiều với hình chữ nhật của game.
+				double turn = -(i * 2 + corner) * step;
+				put(points, at + 4 + corner * 4, cx, cy, (float) Math.cos(turn) * half, (float) Math.sin(turn) * half, scale, u, v, cos, sin);
+			}
+		}
+		return points;
+	}
+
+	private static void put(float[] points, int at, float cx, float cy, float x, float y, float scale, double u, double v, double cos, double sin) {
+		points[at] = cx + x;
+		points[at + 1] = cy + y;
+		points[at + 2] = (float) ((u + (x * cos - y * sin) / scale) / GpuMap.SIZE);
+		points[at + 3] = (float) ((v + (x * sin + y * cos) / scale) / GpuMap.SIZE);
+	}
+
+	private static void compass(GuiGraphicsExtractor graphics, Font font, String letter, double direction, float cx, float cy, float half, double angle, boolean round) {
+		double x = Math.sin(direction - angle);
+		double y = -Math.cos(direction - angle);
+		double far = round ? 1 : Math.max(Math.abs(x), Math.abs(y));
+		x = cx + x / far * half;
+		y = cy + y / far * half;
+		graphics.pose().pushMatrix();
+		graphics.pose().translate((float) x, (float) y);
+		graphics.text(font, letter, -font.width(letter) / 2, -4, letter.equals("N") ? 0xFFFF6B6B : 0xFFE8E8E8);
+		graphics.pose().popMatrix();
+	}
+
+	private static List<Component> lines(Minecraft minecraft, MapConfig config, LocalPlayer player) {
+		List<Component> lines = new ArrayList<>(2);
+		BlockPos pos = player.blockPosition();
+		if (config.coordinates) {
+			lines.add(Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
+		}
+		if (config.biome) {
+			minecraft.level.getBiome(pos).unwrapKey().ifPresent(key -> lines.add(Component.translatable(key.identifier().toLanguageKey("biome"))));
+		}
+		return lines;
+	}
+}

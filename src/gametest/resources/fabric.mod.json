@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "swiftmap-test",
+	"version": "1.0.0",
+	"name": "Swift Map Test",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["com.tranquoc.swiftmap.test.SwiftMapGameTest"]
+	},
+	"depends": { "swiftmap": "*" }
+}

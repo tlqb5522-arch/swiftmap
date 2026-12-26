@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "swiftmap",
+	"version": "${version}",
+	"name": "Swift Map",
+	"description": "A light minimap and world map. All drawing work happens on a background thread, so joining a world or meeting new chunks does not stutter. Bản đồ nhỏ và bản đồ thế giới nhẹ, không giật khi vào game hay gặp chunk mới.",
+	"authors": ["AloneFriend"],
+	"license": "MIT",
+	"icon": "assets/swiftmap/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"client": ["com.tranquoc.swiftmap.client.SwiftMapClient"],
+		"modmenu": ["com.tranquoc.swiftmap.client.ModMenuEntry"]
+	},
+	"mixins": [
+		{ "config": "swiftmap.client.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=25",
+		"fabric-api": ">=${fabric_api_min}"
+	}
+}
