@@ -4,6 +4,9 @@ Bản đồ nhỏ và bản đồ thế giới nhẹ cho Fabric (26.3, 26.4), ch
 
 - Quét chunk, đọc ghi tệp, ghép ảnh đều nằm ở luồng phụ ưu tiên thấp; mỗi khung hình chỉ dán ảnh có sẵn.
 - Dữ liệu: `swiftmap/<thế giới>/<chiều không gian>/r.<x>.<z>.map`, điểm đánh dấu ở `swiftmap/<thế giới>/waypoints.json`.
+- Xuống lòng đất thì bản đồ nhỏ tự đổi sang tầng hang (mỗi tầng 32 khối, thư mục `cave<số>`); mặt đất vẫn được vẽ tiếp.
+- Bản đồ lớn xem được mọi chiều không gian, mọi tầng; chơi đơn thì dựng được từ tệp lưu của thế giới (`core/WorldFiles`).
+- Nhập điểm của Xaero's Minimap, hiện nhà bạn đồng hành và mùa của Soulfellow (không bắt buộc).
 - Phím: M bản đồ lớn, N tạo điểm, U danh sách điểm, `[` `]` thu phóng bản đồ nhỏ.
 
-Build: `gradlew.bat assemble`. Nhánh `26.3` là nhánh chính, `26.4` chỉ khác `mc.properties` và gói `client/mc`.
+Build: `gradlew.bat assemble`. Nhánh `26.3` là nhánh chính, `26.4` chỉ khác `mc.properties` và các gói `client/mc`, `core/mc`.

@@ -1,10 +1,14 @@
 package com.tranquoc.swiftmap.test;
 
-import com.tranquoc.swiftmap.core.ChunkScanner;
+import com.tranquoc.swiftmap.client.Waypoints;
+import com.tranquoc.swiftmap.client.XaeroPoints;
+import com.tranquoc.swiftmap.core.Layer;
 import com.tranquoc.swiftmap.core.MapWorker;
+import com.tranquoc.swiftmap.core.WorldFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -26,7 +30,7 @@ public class SwiftMapGameTest {
 		int cz = chunk.getPos().z();
 		Path folder = Files.createTempDirectory("swiftmap");
 		MapWorker worker = new MapWorker();
-		int epoch = worker.open(folder, ChunkScanner.SURFACE);
+		int epoch = worker.open(Layer.surface(folder));
 		worker.center(cx, cz);
 		worker.scan(chunk);
 		int[] first = waitFor(worker, epoch, cx, cz);
@@ -39,10 +43,11 @@ public class SwiftMapGameTest {
 		helper.assertTrue(Files.exists(folder.resolve("r." + (cx >> 5) + "." + (cz >> 5) + ".map")), "Chưa lưu ra đĩa");
 
 		MapWorker again = new MapWorker();
-		int next = again.open(folder, ChunkScanner.SURFACE);
+		int next = again.open(Layer.surface(folder));
 		again.center(cx, cz);
 		int[] second = waitFor(again, next, cx, cz);
 		helper.assertTrue(java.util.Arrays.equals(first, second), "Mở lại ra ảnh khác");
+		int view = again.view(Layer.surface(folder));
 		again.requestTile(new MapWorker.TileKey(4, cx >> 7, cz >> 7));
 		again.requestTile(new MapWorker.TileKey(1, cx >> 5, cz >> 5));
 		Map<Integer, int[]> tiles = new HashMap<>();
@@ -51,6 +56,7 @@ public class SwiftMapGameTest {
 			if (tile == null) {
 				Thread.sleep(10);
 			} else {
+				helper.assertTrue(tile.view() == view, "Sai số hiệu bản đồ lớn");
 				tiles.put(tile.key().step(), tile.pixels());
 			}
 		}
@@ -59,12 +65,113 @@ public class SwiftMapGameTest {
 		Integer height = again.heightAt(cx * 16 + 2, cz * 16).get();
 		helper.assertTrue(height != null && height == 202, "Độ cao sai: " + height);
 		// Đổi thế giới: ảnh cũ không được lẫn sang, thế giới mới phải trống.
-		int other = again.open(Files.createTempDirectory("swiftmap2"), ChunkScanner.SURFACE);
+		int other = again.open(Layer.surface(Files.createTempDirectory("swiftmap2")));
 		Thread.sleep(200);
 		for (MapWorker.ChunkImage image; (image = again.chunkImages.poll()) != null;) {
 			helper.assertTrue(image.epoch() != other || image.pixels()[0] == 0, "Lẫn ảnh thế giới cũ");
 		}
 		again.close(5000);
+		helper.succeed();
+	}
+
+	// Trong hang: thấy nền hang, không thấy mặt đất; mặt đất vẫn được vẽ tiếp vào lớp riêng.
+	@GameTest
+	public void drawsCavesAndSurfaceTogether(GameTestHelper helper) throws Exception {
+		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(32, 0, 0)));
+		BlockPos corner = chunk.getPos().getWorldPosition();
+		for (int x = 0; x < 16; x++) {
+			for (int z = 0; z < 16; z++) {
+				for (int y = 126; y < 164; y++) {
+					// Hang rộng nửa chunk, nền Đá đỏ ở Y 140; nửa còn lại toàn đá.
+					boolean open = x < 8 && y > 140 && y < 146;
+					helper.getLevel().setBlockAndUpdate(corner.offset(x, y, z), open ? Blocks.AIR.defaultBlockState()
+							: x < 8 && y == 140 ? Blocks.REDSTONE_BLOCK.defaultBlockState() : Blocks.STONE.defaultBlockState());
+				}
+			}
+		}
+		int cx = chunk.getPos().x();
+		int cz = chunk.getPos().z();
+		Path folder = Files.createTempDirectory("swiftmap");
+		MapWorker worker = new MapWorker();
+		int epoch = worker.open(Layer.cave(folder, 4), Layer.surface(folder));
+		worker.center(cx, cz);
+		worker.scan(chunk);
+		int[] cave = waitFor(worker, epoch, cx, cz);
+		helper.assertTrue((cave[0] & 255) > (cave[0] >> 8 & 255) * 2, "Nền hang phải đỏ");
+		helper.assertTrue(cave[12] == 0, "Chỗ toàn đá phải để trống");
+		epoch = worker.open(Layer.surface(folder));
+		int[] surface = waitFor(worker, epoch, cx, cz);
+		helper.assertTrue(surface[0] != cave[0] && surface[12] == surface[2], "Mặt đất phải là đá");
+		worker.close(5000);
+		helper.assertTrue(Files.exists(folder.resolve("cave4").resolve("r." + (cx >> 5) + "." + (cz >> 5) + ".map")), "Chưa lưu tầng hang");
+		helper.succeed();
+	}
+
+	// Dựng từ tệp thế giới phải ra đúng như quét chunk đang mở.
+	@GameTest(maxTicks = 400)
+	public void buildsFromSavedWorld(GameTestHelper helper) throws Exception {
+		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(64, 0, 0)));
+		for (int i = 0; i < 256; i++) {
+			helper.getLevel().setBlockAndUpdate(chunk.getPos().getWorldPosition().offset(i & 15, 180 + i % 5, i >> 4),
+					(i % 3 == 0 ? Blocks.GRASS_BLOCK : i % 3 == 1 ? Blocks.WATER : Blocks.OAK_LEAVES).defaultBlockState());
+		}
+		int cx = chunk.getPos().x();
+		int cz = chunk.getPos().z();
+		MapWorker live = new MapWorker();
+		int epoch = live.open(Layer.surface(Files.createTempDirectory("swiftmap")));
+		live.center(cx, cz);
+		live.scan(chunk);
+		int[] expected = waitFor(live, epoch, cx, cz);
+		live.close(5000);
+		helper.getLevel().getServer().saveAllChunks(true, true, true);
+
+		Layer layer = Layer.surface(Files.createTempDirectory("swiftmap"));
+		MapWorker worker = new MapWorker();
+		int next = worker.open(layer);
+		worker.center(cx, cz);
+		worker.build(layer, new WorldFiles(helper.getLevel(), cx, cz));
+		long start = System.currentTimeMillis();
+		while (worker.progress() != null && System.currentTimeMillis() - start < 60_000) {
+			Thread.sleep(20);
+		}
+		helper.assertTrue(worker.progress() == null, "Dựng mãi không xong");
+		int[] built = waitFor(worker, next, cx, cz);
+		// Hàng đầu đổ bóng theo chunk phía bắc, bản quét một chunk không có nên bỏ qua.
+		for (int i = 16; i < 256; i++) {
+			helper.assertTrue(built[i] == expected[i], "Lệch ở điểm " + i);
+		}
+		worker.close(5000);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void readsXaeroWaypoints(GameTestHelper helper) throws Exception {
+		Path game = Files.createTempDirectory("swiftmap");
+		Path world = game.resolve("xaero/minimap/The gioi%us%1");
+		Files.createDirectories(world.resolve("dim%0"));
+		Files.createDirectories(world.resolve("dim%-1"));
+		Files.createDirectories(world.resolve("dim%some_mod$deep%place"));
+		Files.writeString(world.resolve("dim%0/mw$default_1.txt"), """
+				sets:gui.xaero_default
+				#
+				#waypoint:name:initials:x:y:z:color:disabled:type:set:rotate_on_tp:tp_yaw:visibility_type:destination
+				#
+				waypoint:Nhà§§ chính:N:10:70:-20:10:false:0:gui.xaero_default:false:0:0:false
+				waypoint:gui.xaero_deathpoint:D:1:2:3:0:false:1:gui.xaero_default:false:0:0:false
+				waypoint:Mỏ:M:5:~:6:0:true:0:gui.xaero_default:false:0:0:false
+				""");
+		Files.writeString(world.resolve("dim%-1/waypoints.txt"), "waypoint:Cổng:C:1:90:2:4:false:0:gui.xaero_default:false:0:0:false\nwaypoint:hong:x\n");
+		Files.writeString(world.resolve("dim%some_mod$deep%place/waypoints.txt"), "waypoint:Sâu:S:1:9:2:4:false:0:gui.xaero_default:false:0:0:false\n");
+		helper.assertTrue(world.equals(XaeroPoints.folder(game, "The gioi_1", false)), "Không tìm ra thư mục Xaero");
+		helper.assertTrue(XaeroPoints.folder(game, "The gioi 2", false) == null, "Nhận nhầm thế giới");
+		List<Waypoints.Waypoint> points = XaeroPoints.read(world);
+		helper.assertTrue(points.size() == 4, "Phải đọc ra 4 điểm, có " + points.size());
+		Map<String, Waypoints.Waypoint> byName = new HashMap<>();
+		points.forEach(point -> byName.put(point.name, point));
+		Waypoints.Waypoint home = byName.get("Nhà: chính");
+		helper.assertTrue(home != null && home.x == 10 && home.y == 70 && home.z == -20 && home.shown && home.color == 0x55FF55 && home.dimension.equals("minecraft:overworld"), "Sai điểm nhà");
+		helper.assertTrue(!byName.get("Mỏ").shown && byName.get("Mỏ").color == 0xFFFFFF, "Sai điểm mỏ");
+		helper.assertTrue(byName.get("Cổng").dimension.equals("minecraft:the_nether") && byName.get("Sâu").dimension.equals("some_mod:deep/place"), "Sai chiều không gian");
 		helper.succeed();
 	}
 

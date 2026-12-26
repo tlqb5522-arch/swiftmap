@@ -1,5 +1,6 @@
 package com.tranquoc.swiftmap.client;
 
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -36,6 +37,7 @@ final class WorldMarks {
 			double x = (screen.x + 1) / 2 * graphics.guiWidth();
 			double y = (1 - screen.y) / 2 * graphics.guiHeight();
 			Icons.draw(graphics, point, x, y, 10);
+			everyFrame();
 			boolean aimed = Math.abs(x - graphics.guiWidth() / 2.0) < 24 && Math.abs(y - graphics.guiHeight() / 2.0) < 24;
 			if (aimed || distance < 1000) {
 				Component label = Component.literal((aimed ? point.name + " · " : "") + (int) distance + " m");
@@ -45,6 +47,13 @@ final class WorldMarks {
 				graphics.text(minecraft.font, label, -minecraft.font.width(label) / 2, 0, aimed ? 0xFFFFFFFF : 0xC0FFFFFF);
 				graphics.pose().popMatrix();
 			}
+		}
+	}
+
+	// Swift Tweaks có thể vẽ lại giao diện thưa hơn khung hình. Điểm dính vào cảnh vật thì phải theo kịp camera, nên xin vẽ đủ.
+	private static void everyFrame() {
+		if (FabricLoader.getInstance().getObjectShare().get("swifttweaks:hud_every_frame") instanceof Runnable ask) {
+			ask.run();
 		}
 	}
 }

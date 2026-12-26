@@ -1,6 +1,7 @@
 package com.tranquoc.swiftmap.client;
 
 import com.tranquoc.swiftmap.client.mc.McScreen;
+import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -13,6 +14,7 @@ final class WaypointListScreen extends McScreen {
 	private static final int ROW = 22;
 	private final Screen parent;
 	private int page;
+	private Component notice = Component.empty();
 
 	WaypointListScreen(Screen parent) {
 		super(Component.translatable("swiftmap.waypoints"));
@@ -50,6 +52,14 @@ final class WaypointListScreen extends McScreen {
 		back.active = page > 0;
 		Button next = addRenderableWidget(Button.builder(Component.literal(">"), pressed -> turn(1)).bounds(left + full - 20, height - 26, 20, 20).build());
 		next.active = page < pages - 1;
+		Path xaero = MapSession.worldFolder() == null ? null
+				: XaeroPoints.folder(minecraft.gameDirectory.toPath(), MapSession.worldId(minecraft), minecraft.getSingleplayerServer() == null);
+		if (xaero != null) {
+			addRenderableWidget(Button.builder(Component.translatable("swiftmap.xaero"), pressed -> {
+				notice = Component.translatable("swiftmap.xaero.done", Waypoints.addNew(XaeroPoints.read(xaero)));
+				rebuildWidgets();
+			}).bounds(left + full - 90, 5, 90, 18).build());
+		}
 		addRenderableWidget(Button.builder(Component.translatable("swiftmap.new"), pressed -> {
 			if (minecraft.player != null) {
 				minecraft.gui.setScreen(new WaypointEditScreen(this, SwiftMapClient.newWaypoint(minecraft.player.blockPosition()), true));
@@ -69,7 +79,7 @@ final class WaypointListScreen extends McScreen {
 
 	@Override
 	protected void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
+		graphics.text(font, title.copy().append(notice.getString().isEmpty() ? "" : "  ").append(notice), (width - Math.min(320, width - 16)) / 2, 10, 0xFFFFFFFF);
 		List<Waypoints.Waypoint> all = Waypoints.all();
 		if (all.isEmpty()) {
 			graphics.centeredText(font, Component.translatable("swiftmap.empty"), width / 2, height / 2 - 4, 0xFFAAAAAA);

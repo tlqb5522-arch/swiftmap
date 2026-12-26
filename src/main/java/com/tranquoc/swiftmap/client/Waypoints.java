@@ -76,6 +76,21 @@ public final class Waypoints {
 		}
 	}
 
+	// Thêm các điểm chưa có, trả về số điểm đã thêm.
+	static int addNew(List<Waypoint> points) {
+		int added = 0;
+		for (Waypoint point : points) {
+			if (list.stream().noneMatch(old -> old.x == point.x && old.y == point.y && old.z == point.z && old.dimension.equals(point.dimension) && old.name.equals(point.name))) {
+				list.add(point);
+				added++;
+			}
+		}
+		if (added > 0) {
+			save();
+		}
+		return added;
+	}
+
 	static void died(String name, int x, int y, int z, String dimension) {
 		list.removeIf(point -> point.death);
 		Waypoint point = new Waypoint();

@@ -2,15 +2,23 @@ package com.tranquoc.swiftmap.client;
 
 import com.tranquoc.swiftmap.client.mc.McDraw;
 import com.tranquoc.swiftmap.client.mc.McScreen;
+import com.tranquoc.swiftmap.core.Layer;
+import com.tranquoc.swiftmap.core.MapWorker;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 // Bản đồ lớn: kéo để di chuyển, lăn chuột để phóng to thu nhỏ, chuột phải để mở bảng chọn.
@@ -26,6 +34,8 @@ final class WorldMapScreen extends McScreen {
 	private final List<Button> menu = new ArrayList<>();
 	private int menuX;
 	private int menuY;
+	private Button build;
+	private boolean building;
 
 	WorldMapScreen() {
 		super(Component.translatable("swiftmap.map"));
@@ -40,19 +50,108 @@ final class WorldMapScreen extends McScreen {
 		}
 		MapSession.openBigMap();
 		menu.clear();
-		int width = Math.min(96, (this.width - 16) / 4);
-		int x = (this.width - width * 4 - 6) / 2;
-		button(x, width, "swiftmap.center", () -> {
-			centerX = minecraft.player.getX();
-			centerZ = minecraft.player.getZ();
-		});
-		button(x + width + 2, width, "swiftmap.waypoints", () -> minecraft.gui.setScreen(new WaypointListScreen(this)));
-		button(x + (width + 2) * 2, width, "swiftmap.settings", () -> minecraft.gui.setScreen(new MapConfigScreen(this)));
-		button(x + (width + 2) * 3, width, "gui.done", this::onClose);
+		int width = Math.min(96, (this.width - 14) / 6);
+		int x = (this.width - width * 6 - 10) / 2;
+		ResourceKey<Level> dimension = MapSession.viewDimension();
+		List<Integer> layers = MapSession.layers(dimension);
+		button(x, width, Component.translatable("swiftmap.center"), this::goToMe);
+		button(x + width + 2, width, dimensionName(dimension), this::nextDimension);
+		button(x + (width + 2) * 2, width, layerName(MapSession.viewLayer()), () -> {
+			MapSession.show(dimension, layers.get((layers.indexOf(MapSession.viewLayer()) + 1) % layers.size()));
+			rebuildWidgets();
+		}).active = layers.size() > 1;
+		button(x + (width + 2) * 3, width, Component.translatable("swiftmap.waypoints"), () -> minecraft.gui.setScreen(new WaypointListScreen(this)));
+		button(x + (width + 2) * 4, width, Component.translatable("swiftmap.settings"), () -> minecraft.gui.setScreen(new MapConfigScreen(this)));
+		button(x + (width + 2) * 5, width, CommonComponents.GUI_DONE, this::onClose);
+		build = null;
+		if (MapSession.canBuild()) {
+			build = addRenderableWidget(Button.builder(Component.empty(), pressed -> {
+				if (MapSession.worker().progress() != null) {
+					MapSession.stopBuilding();
+				} else {
+					MapSession.build(Mth.floor(centerX), Mth.floor(centerZ));
+				}
+			}).bounds(this.width - 134, 3, 130, 18).tooltip(Tooltip.create(Component.translatable("swiftmap.build.hint"))).build());
+			nameBuild();
+		}
 	}
 
-	private void button(int x, int width, String text, Runnable action) {
-		addRenderableWidget(Button.builder(Component.translatable(text), pressed -> action.run()).bounds(x, height - 22, width, 18).build());
+	private Button button(int x, int width, Component text, Runnable action) {
+		return addRenderableWidget(Button.builder(text, pressed -> action.run()).bounds(x, height - 22, width, 18).build());
+	}
+
+	// Nút dựng bản đồ ghi luôn tiến độ. Xong thì vẽ lại, vì ảnh thu nhỏ không tự cập nhật từng chunk.
+	private void nameBuild() {
+		MapWorker.Progress progress = MapSession.worker().progress();
+		if (progress != null) {
+			build.setMessage(progress.total() == 0 ? Component.translatable("swiftmap.build.listing")
+					: Component.translatable("swiftmap.build.stop", (int) (progress.done() * 100L / progress.total())));
+			if (minecraft.player != null && ++refresh >= 100) {
+				refresh = 0;
+				if (shownStep == 4) {
+					MapSession.refreshBigMap();
+				}
+			}
+		} else {
+			build.setMessage(Component.translatable("swiftmap.build"));
+			if (building) {
+				MapSession.refreshBigMap();
+			}
+		}
+		building = progress != null;
+	}
+
+	private int refresh;
+	private int shownStep = 1;
+
+	@Override
+	public void tick() {
+		if (build != null) {
+			nameBuild();
+		}
+	}
+
+	private void goToMe() {
+		if (!MapSession.viewingHere()) {
+			MapSession.show(minecraft.level.dimension(), MapSession.liveLayer());
+			rebuildWidgets();
+		}
+		centerX = minecraft.player.getX();
+		centerZ = minecraft.player.getZ();
+	}
+
+	private void nextDimension() {
+		List<ResourceKey<Level>> all = new ArrayList<>(minecraft.getConnection().levels());
+		all.sort(Comparator.comparingInt(WorldMapScreen::order).thenComparing(key -> key.identifier().toString()));
+		ResourceKey<Level> from = MapSession.viewDimension();
+		ResourceKey<Level> to = all.get((all.indexOf(from) + 1) % all.size());
+		// Nether đi 1 khối bằng 8 khối ngoài: giữ tâm ở chỗ tương ứng.
+		double scale = scale(from) / scale(to);
+		centerX = to == Level.END ? 0 : centerX * scale;
+		centerZ = to == Level.END ? 0 : centerZ * scale;
+		MapSession.show(to, to.equals(minecraft.level.dimension()) ? MapSession.liveLayer() : MapSession.layers(to).getFirst());
+		rebuildWidgets();
+	}
+
+	private static int order(ResourceKey<Level> dimension) {
+		return dimension == Level.OVERWORLD ? 0 : dimension == Level.NETHER ? 1 : dimension == Level.END ? 2 : 3;
+	}
+
+	private static double scale(ResourceKey<Level> dimension) {
+		return dimension == Level.NETHER ? 8 : 1;
+	}
+
+	private static Component dimensionName(ResourceKey<Level> dimension) {
+		if (order(dimension) < 3) {
+			return Component.translatable("swiftmap.dimension." + dimension.identifier().getPath());
+		}
+		String name = dimension.identifier().getPath().replace('_', ' ').replace('/', ' ');
+		return Component.translatableWithFallback(dimension.identifier().toLanguageKey("dimension"), Character.toUpperCase(name.charAt(0)) + name.substring(1));
+	}
+
+	private static Component layerName(int layer) {
+		return layer == MapSession.SURFACE ? Component.translatable("swiftmap.surface")
+				: Component.translatable("swiftmap.layer", layer * Layer.HEIGHT, (layer + 1) * Layer.HEIGHT - 1);
 	}
 
 	@Override
@@ -61,6 +160,7 @@ final class WorldMapScreen extends McScreen {
 		// Thu nhỏ tới mức một điểm ảnh chứa hơn hai khối thì dùng ảnh đã rút gọn 4 lần.
 		double pixels = zoom * minecraft.getWindow().getGuiScale();
 		int step = pixels >= 0.5 ? 1 : 4;
+		shownStep = step;
 		double tile = GpuMap.SIZE * step;
 		double left = centerX - width / 2.0 / zoom;
 		double top = centerZ - height / 2.0 / zoom;
@@ -98,7 +198,9 @@ final class WorldMapScreen extends McScreen {
 
 	private void marks(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-		if (zoom >= 0.5) {
+		boolean here = MapSession.viewingHere();
+		String dimension = MapSession.viewDimension().identifier().toString();
+		if (here && zoom >= 0.5) {
 			for (Dots.Dot dot : Dots.dots()) {
 				Vec3 at = dot.entity().getPosition(partial);
 				double x = screenX(at.x);
@@ -109,7 +211,17 @@ final class WorldMapScreen extends McScreen {
 				}
 			}
 		}
-		for (WaystonesLink.Stone stone : WaystonesLink.stones()) {
+		for (GlobalPos home : CompanionLink.homes()) {
+			if (home.dimension().equals(MapSession.viewDimension())) {
+				double x = screenX(home.pos().getX() + 0.5);
+				double y = screenY(home.pos().getZ() + 0.5);
+				Icons.draw(graphics, Icons.HOME, x, y, 12, 0, -1);
+				if (near(x, y, mouseX, mouseY)) {
+					label(graphics, Component.translatable("swiftmap.home"), x, y - 16);
+				}
+			}
+		}
+		for (WaystonesLink.Stone stone : WaystonesLink.stones(dimension)) {
 			double x = screenX(stone.pos().getX() + 0.5);
 			double y = screenY(stone.pos().getZ() + 0.5);
 			Icons.draw(graphics, Icons.WAYSTONE, x, y, 11, 0, -1);
@@ -118,7 +230,7 @@ final class WorldMapScreen extends McScreen {
 			}
 		}
 		for (Waypoints.Waypoint point : Waypoints.all()) {
-			if (point.shown && point.dimension.equals(MapSession.dimension())) {
+			if (point.shown && point.dimension.equals(dimension)) {
 				double x = screenX(point.x + 0.5);
 				double y = screenY(point.z + 0.5);
 				Icons.draw(graphics, point, x, y, 12);
@@ -129,7 +241,11 @@ final class WorldMapScreen extends McScreen {
 		}
 		if (minecraft.player != null) {
 			Vec3 at = minecraft.player.getPosition(partial);
-			Icons.draw(graphics, Icons.ARROW, screenX(at.x), screenY(at.z), 12, Math.toRadians(minecraft.player.getViewYRot(partial) + 180), -1);
+			// Đang xem Nether hay thế giới thường mà mình ở bên kia: chấm mờ chỗ tương ứng.
+			double scale = scale(minecraft.level.dimension()) / scale(MapSession.viewDimension());
+			if (here || order(minecraft.level.dimension()) < 2 && order(MapSession.viewDimension()) < 2) {
+				Icons.draw(graphics, Icons.ARROW, screenX(at.x * scale), screenY(at.z * scale), 12, Math.toRadians(minecraft.player.getViewYRot(partial) + 180), here ? -1 : 0x90FFFFFF);
+			}
 		}
 	}
 
@@ -219,7 +335,7 @@ final class WorldMapScreen extends McScreen {
 		menuY = y;
 		Waypoints.Waypoint picked = null;
 		for (Waypoints.Waypoint point : Waypoints.all()) {
-			if (point.shown && point.dimension.equals(MapSession.dimension()) && near(screenX(point.x + 0.5), screenY(point.z + 0.5), x, y)) {
+			if (point.shown && point.dimension.equals(MapSession.viewDimension().identifier().toString()) && near(screenX(point.x + 0.5), screenY(point.z + 0.5), x, y)) {
 				picked = point;
 			}
 		}
@@ -243,6 +359,7 @@ final class WorldMapScreen extends McScreen {
 		} else {
 			item("swiftmap.new_here", () -> withHeight(blockX, blockZ, height -> {
 				Waypoints.Waypoint point = SwiftMapClient.newWaypoint(blockX, height, blockZ);
+				point.dimension = MapSession.viewDimension().identifier().toString();
 				minecraft.gui.setScreen(new WaypointEditScreen(this, point, true));
 			}));
 			if (teleport) {
@@ -276,7 +393,7 @@ final class WorldMapScreen extends McScreen {
 	}
 
 	private void teleport(int x, int y, int z) {
-		minecraft.player.connection.sendCommand("tp @s " + x + ".5 " + y + " " + z + ".5");
+		minecraft.player.connection.sendCommand((MapSession.viewingHere() ? "" : "execute in " + MapSession.viewDimension().identifier() + " run ") + "tp @s " + x + ".5 " + y + " " + z + ".5");
 		onClose();
 	}
 

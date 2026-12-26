@@ -1,16 +1,14 @@
 package com.tranquoc.swiftmap.core;
 
-import com.tranquoc.swiftmap.core.mc.McChunk;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 
 // Đọc một chunk thành 256 màu và 256 độ cao. Chạy ở luồng phụ: chỉ đọc, không đụng gì tới thế giới.
@@ -21,20 +19,21 @@ public final class ChunkScanner {
 
 	private ChunkScanner() {}
 
-	public static void scan(LevelChunk chunk, int startY, int[] colors, short[] heights) {
-		int baseX = chunk.getPos().getMinBlockX();
-		int baseZ = chunk.getPos().getMinBlockZ();
-		int bottom = chunk.getMinY();
+	public static void scan(MapChunk chunk, Layer layer, int[] colors, short[] heights) {
+		BlockGetter blocks = chunk.blocks();
+		int baseX = chunk.x() << 4;
+		int baseZ = chunk.z() << 4;
+		int bottom = blocks.getMinY();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int z = 0; z < 16; z++) {
 			for (int x = 0; x < 16; x++) {
 				int index = z * 16 + x;
 				pos.set(baseX + x, 0, baseZ + z);
-				int y = startY == SURFACE ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) : caveTop(chunk, pos, startY, bottom);
+				int y = layer.top() == SURFACE ? chunk.surface(x, z) : caveTop(blocks, pos, layer.top(), Math.max(bottom, layer.lowest()));
 				colors[index] = 0;
 				heights[index] = Short.MIN_VALUE;
 				for (; y >= bottom; y--) {
-					BlockState state = chunk.getBlockState(pos.setY(y));
+					BlockState state = blocks.getBlockState(pos.setY(y));
 					if (state.isAir()) {
 						continue;
 					}
@@ -54,21 +53,22 @@ public final class ChunkScanner {
 		}
 	}
 
-	// Nether: từ tầng của người chơi, nếu đang kẹt trong đá thì xuống tới khoảng trống đầu tiên.
-	private static int caveTop(LevelChunk chunk, BlockPos.MutableBlockPos pos, int startY, int bottom) {
-		int y = startY;
-		while (y > bottom && !chunk.getBlockState(pos.setY(y)).isAir()) {
-			y--;
+	// Từ trần của tầng, xuống tới khoảng trống đầu tiên. Cả tầng toàn đá thì trả về số thật thấp: cột đó để trống.
+	private static int caveTop(BlockGetter blocks, BlockPos.MutableBlockPos pos, int startY, int lowest) {
+		for (int y = startY; y >= lowest; y--) {
+			if (blocks.getBlockState(pos.setY(y)).isAir()) {
+				return y;
+			}
 		}
-		return y;
+		return Integer.MIN_VALUE;
 	}
 
-	private static int water(LevelChunk chunk, BlockPos.MutableBlockPos pos, int top, int bottom) {
+	private static int water(MapChunk chunk, BlockPos.MutableBlockPos pos, int top, int bottom) {
 		int tint = shade(biome(chunk, pos, top).getWaterColor(), 0.82f);
 		int depth = 0;
 		int floor = 0;
 		for (int y = top; y >= bottom && depth < DEEPEST_WATER; y--) {
-			BlockState state = chunk.getBlockState(pos.setY(y));
+			BlockState state = chunk.blocks().getBlockState(pos.setY(y));
 			if (!state.getFluidState().is(FluidTags.WATER)) {
 				floor = color(chunk, pos, state);
 				break;
@@ -80,8 +80,8 @@ public final class ChunkScanner {
 	}
 
 	// 0 = khối không hiện trên bản đồ (kính, cỏ, hoa...), nhìn xuyên xuống dưới.
-	private static int color(LevelChunk chunk, BlockPos pos, BlockState state) {
-		MapColor map = state.getMapColor(chunk, pos);
+	private static int color(MapChunk chunk, BlockPos pos, BlockState state) {
+		MapColor map = state.getMapColor(chunk.blocks(), pos);
 		if (map == MapColor.NONE) {
 			return 0;
 		}
@@ -91,7 +91,7 @@ public final class ChunkScanner {
 				int leaves = block == Blocks.SPRUCE_LEAVES ? 0x619961 : block == Blocks.BIRCH_LEAVES ? 0x80A755 : biome(chunk, pos, pos.getY()).getFoliageColor();
 				return shade(leaves, 0.62f);
 			}
-			if (!(block instanceof CropBlock) && state.getCollisionShape(chunk, pos).isEmpty()) {
+			if (!(block instanceof CropBlock) && state.getCollisionShape(chunk.blocks(), pos).isEmpty()) {
 				return 0;
 			}
 		}
@@ -105,8 +105,8 @@ public final class ChunkScanner {
 		return shade(map.col, 0.86f);
 	}
 
-	private static Biome biome(LevelChunk chunk, BlockPos pos, int y) {
-		return McChunk.biome(chunk, pos.getX(), y, pos.getZ());
+	private static Biome biome(MapChunk chunk, BlockPos pos, int y) {
+		return chunk.biome(pos.getX(), y, pos.getZ());
 	}
 
 	static int shade(int rgb, float light) {

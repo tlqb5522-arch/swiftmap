@@ -45,5 +45,20 @@
   "swiftmap.option.in_world": "Điểm trong tầm nhìn",
   "swiftmap.option.death": "Ghi chỗ chết",
   "swiftmap.option.names": "Giữ Tab xem tên",
-  "swiftmap.nobody": "Không có ai quanh đây"
+  "swiftmap.nobody": "Không có ai quanh đây",
+  "swiftmap.surface": "Mặt đất",
+  "swiftmap.layer": "Tầng Y %s–%s",
+  "swiftmap.dimension.overworld": "Overworld",
+  "swiftmap.dimension.the_nether": "Nether",
+  "swiftmap.dimension.the_end": "The End",
+  "swiftmap.home": "Nhà của bạn đồng hành",
+  "swiftmap.season": "%s, ngày %s/%s",
+  "swiftmap.build": "Dựng từ thế giới",
+  "swiftmap.build.listing": "Đang tìm chunk…",
+  "swiftmap.build.stop": "Đang dựng %s%% (dừng)",
+  "swiftmap.build.hint": "Vẽ phần đã khám phá từ trước, đọc từ tệp lưu của thế giới. Dừng rồi bấm lại thì làm tiếp.",
+  "swiftmap.xaero": "Nhập từ Xaero",
+  "swiftmap.xaero.done": "(đã thêm %s điểm)",
+  "swiftmap.option.season": "Mùa trong năm",
+  "swiftmap.option.caves": "Bản đồ hang"
 }

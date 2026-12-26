@@ -32,6 +32,8 @@ final class MapConfigScreen extends McScreen {
 		choice("radius", () -> Component.translatable("swiftmap.blocks", config.radius), () -> config.radius = MapConfig.step(MapConfig.RADII, config.radius, 1, true));
 		toggle("coordinates", () -> config.coordinates, on -> config.coordinates = on);
 		toggle("biome", () -> config.biome, on -> config.biome = on);
+		toggle("season", () -> config.season, on -> config.season = on);
+		toggle("caves", () -> config.caves, on -> config.caves = on);
 		toggle("players", () -> config.players, on -> config.players = on);
 		toggle("companions", () -> config.companions, on -> config.companions = on);
 		toggle("hostiles", () -> config.hostiles, on -> config.hostiles = on);
@@ -49,7 +51,7 @@ final class MapConfigScreen extends McScreen {
 
 	private void choice(String key, Supplier<Component> value, Runnable change) {
 		int column = Math.min(180, width / 2 - 6);
-		int step = Math.min(24, (height - 58) / 8);
+		int step = Math.min(24, (height - 58) / 9);
 		int x = width / 2 + (count % 2 == 0 ? -column - 2 : 2);
 		int y = 26 + count / 2 * step;
 		count++;
