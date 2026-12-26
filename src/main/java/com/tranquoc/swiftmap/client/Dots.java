@@ -24,6 +24,8 @@ final class Dots {
 	private static final int ITEM_LIMIT = 60;
 	// Nhiều món rơi sát nhau thì chỉ chấm một cái.
 	private static final double ITEM_SPACING = 1.5;
+	// Rơi tận hang sâu dưới chân thì không chấm, vì không nhặt ngay được.
+	private static final double ITEM_HEIGHT = 24;
 	private static List<Dot> dots = List.of();
 
 	private Dots() {}
@@ -46,6 +48,7 @@ final class Dots {
 				break;
 			}
 			if (config.items && entity instanceof ItemEntity && items.size() < ITEM_LIMIT && entity.isAlive() && !entity.isInvisible()
+					&& Math.abs(entity.getY() - minecraft.player.getY()) <= ITEM_HEIGHT
 					&& items.stream().noneMatch(dot -> dot.entity().distanceToSqr(entity) < ITEM_SPACING * ITEM_SPACING)) {
 				items.add(new Dot(entity, 0xFFFFFFFF, false));
 				continue;
