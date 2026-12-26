@@ -1,6 +1,7 @@
 package com.tranquoc.swiftmap.client;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,6 +21,7 @@ final class Dots {
 		}
 	}
 
+	private static final double REACH = 256;
 	private static final int LIMIT = 120;
 	private static final int ITEM_LIMIT = 60;
 	// Nhiều món rơi sát nhau thì chỉ chấm một cái.
@@ -40,22 +42,36 @@ final class Dots {
 			dots = List.of();
 			return;
 		}
-		List<Dot> found = new ArrayList<>();
-		double reach = 256;
-		List<Dot> items = new ArrayList<>();
+		Player me = minecraft.player;
+		List<Entity> living = new ArrayList<>();
+		List<Entity> dropped = new ArrayList<>();
 		for (Entity entity : minecraft.level.entitiesForRendering()) {
-			if (found.size() >= LIMIT) {
+			if (entity == me || !entity.isAlive() || entity.isInvisibleTo(me) || Math.abs(entity.getX() - me.getX()) > REACH || Math.abs(entity.getZ() - me.getZ()) > REACH) {
+				continue;
+			}
+			if (entity instanceof LivingEntity) {
+				living.add(entity);
+			} else if (config.items && entity instanceof ItemEntity && Math.abs(entity.getY() - me.getY()) <= ITEM_HEIGHT) {
+				dropped.add(entity);
+			}
+		}
+		// Đông quá thì giữ những thứ gần nhất.
+		Comparator<Entity> near = Comparator.comparingDouble(entity -> entity.distanceToSqr(me));
+		living.sort(near);
+		dropped.sort(near);
+		List<Dot> found = new ArrayList<>();
+		for (Entity entity : dropped) { // vẽ trước để nằm dưới sinh vật
+			if (found.size() >= ITEM_LIMIT) {
 				break;
 			}
-			if (config.items && entity instanceof ItemEntity && items.size() < ITEM_LIMIT && entity.isAlive() && !entity.isInvisible()
-					&& Math.abs(entity.getY() - minecraft.player.getY()) <= ITEM_HEIGHT
-					&& items.stream().noneMatch(dot -> dot.entity().distanceToSqr(entity) < ITEM_SPACING * ITEM_SPACING)) {
-				items.add(new Dot(entity, 0xFFFFFFFF, false));
-				continue;
+			if (found.stream().noneMatch(dot -> dot.entity().distanceToSqr(entity) < ITEM_SPACING * ITEM_SPACING)) {
+				found.add(new Dot(entity, 0xFFFFFFFF, false));
 			}
-			if (entity == minecraft.player || !(entity instanceof LivingEntity) || !entity.isAlive() || entity.isInvisibleTo(minecraft.player)
-					|| Math.abs(entity.getX() - minecraft.player.getX()) > reach || Math.abs(entity.getZ() - minecraft.player.getZ()) > reach) {
-				continue;
+		}
+		int room = found.size() + LIMIT;
+		for (Entity entity : living) {
+			if (found.size() >= room) {
+				break;
 			}
 			if (BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals("soulfellow")) {
 				if (config.companions) {
@@ -73,7 +89,6 @@ final class Dots {
 				found.add(new Dot(entity, entity instanceof Animal ? 0xFF6BE36B : 0xFF7FC8FF, false));
 			}
 		}
-		found.addAll(0, items); // vẽ trước để nằm dưới sinh vật
 		dots = found;
 	}
 }
