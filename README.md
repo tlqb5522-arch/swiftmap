@@ -7,6 +7,7 @@ Bản đồ nhỏ và bản đồ thế giới nhẹ cho Fabric (26.3, 26.4), ch
 - Xuống lòng đất thì bản đồ nhỏ tự đổi sang tầng hang (mỗi tầng 32 khối, thư mục `cave<số>`); mặt đất vẫn được vẽ tiếp.
 - Bản đồ lớn xem được mọi chiều không gian, mọi tầng; chơi đơn thì dựng được từ tệp lưu của thế giới (`core/WorldFiles`).
 - Nhập điểm của Xaero's Minimap, hiện nhà bạn đồng hành và mùa của Soulfellow (không bắt buộc).
+- Đồ rơi quanh mình là hình thoi đỏ viền trắng, quái vật là chấm tròn đỏ. Tên quần xã chỉ hiện vài giây khi sang vùng mới.
 - Phím: M bản đồ lớn, N tạo điểm, U danh sách điểm, `[` `]` thu phóng bản đồ nhỏ.
 
 Build: `gradlew.bat assemble`. Nhánh `26.3` là nhánh chính, `26.4` chỉ khác `mc.properties` và các gói `client/mc`, `core/mc`.

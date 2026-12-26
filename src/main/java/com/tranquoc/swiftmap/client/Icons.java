@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 // Các hình nhỏ 32x32 vẽ lên bản đồ, đặt theo tâm.
 final class Icons {
 	static final Identifier DOT = image("dot");
+	static final Identifier ITEM = image("item");
 	static final Identifier ARROW = image("arrow");
 	static final Identifier WAYPOINT = image("waypoint");
 	static final Identifier DEATH = image("death");
@@ -29,6 +30,10 @@ final class Icons {
 		}
 		McDraw.image(graphics, image, -size / 2, -size / 2, size, 32, color);
 		graphics.pose().popMatrix();
+	}
+
+	static void draw(GuiGraphicsExtractor graphics, Dots.Dot dot, double x, double y, int color) {
+		draw(graphics, dot.item() ? ITEM : DOT, x, y, dot.named() || dot.item() ? 7 : 5, 0, color);
 	}
 
 	static void draw(GuiGraphicsExtractor graphics, Waypoints.Waypoint point, double x, double y, int size) {

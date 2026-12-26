@@ -205,7 +205,7 @@ final class WorldMapScreen extends McScreen {
 				Vec3 at = dot.entity().getPosition(partial);
 				double x = screenX(at.x);
 				double y = screenY(at.z);
-				Icons.draw(graphics, Icons.DOT, x, y, dot.named() ? 7 : 5, 0, dot.color());
+				Icons.draw(graphics, dot, x, y, dot.color());
 				if (dot.named()) {
 					label(graphics, dot.entity().getDisplayName(), x, y - 14);
 				}
