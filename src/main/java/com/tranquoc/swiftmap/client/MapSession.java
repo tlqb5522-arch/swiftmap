@@ -253,7 +253,7 @@ public final class MapSession {
 			int z = image.chunkZ();
 			int half = MapWorker.WINDOW / 2;
 			if (image.epoch() == epoch && x >= centerX - half && x < centerX + half && z >= centerZ - half && z < centerZ + half) {
-				window.write(image.pixels(), (x & 31) * 16, (z & 31) * 16, 16, 16);
+				window.writeOpaque(image.pixels(), (x & 31) * 16, (z & 31) * 16, 16, 16);
 			}
 			if (image.view() == view && viewDimension != null) {
 				MapWorker.TileKey key = new MapWorker.TileKey(1, x >> 5, z >> 5);

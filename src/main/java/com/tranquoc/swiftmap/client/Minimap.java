@@ -17,6 +17,8 @@ import net.minecraft.world.phys.Vec3;
 final class Minimap {
 	private static final int MARGIN = 5;
 	private static final int CIRCLE_PIECES = 24;
+	// Khoảng từ mép dưới bản đồ tới dòng chữ đầu, chừa chỗ cho chữ chỉ hướng nằm trên viền.
+	private static final int TEXT_GAP = 7;
 
 	private Minimap() {}
 
@@ -37,7 +39,7 @@ final class Minimap {
 		float half = config.size / 2f;
 		float scale = half / config.radius;
 		List<Component> lines = lines(minecraft, config, player);
-		int textHeight = lines.size() * 10;
+		int textHeight = lines.isEmpty() ? 0 : lines.size() * 10 + TEXT_GAP - 3;
 		boolean right = (config.corner & 1) == 1;
 		boolean bottom = (config.corner & 2) == 2;
 		int left = right ? graphics.guiWidth() - config.size - MARGIN : MARGIN;
@@ -45,8 +47,6 @@ final class Minimap {
 		float cx = left + half;
 		float cy = top + half;
 
-		graphics.fill(left + (config.round ? config.size / 6 : 1), top + (config.round ? config.size / 6 : 1),
-				left + config.size - (config.round ? config.size / 6 : 1), top + config.size - (config.round ? config.size / 6 : 1), 0xFF101418);
 		boolean smooth = config.rotate || scale * minecraft.getWindow().getGuiScale() < 1.5;
 		McDraw.shape(graphics, MapSession.window().view(), GpuMap.sampler(smooth), points(config.round, cx, cy, half - 1, scale, here, cos, sin),
 				left, top, left + config.size, top + config.size);
@@ -93,8 +93,12 @@ final class Minimap {
 		compass(graphics, font, "W", -Math.PI / 2, cx, cy, half, angle, config.round);
 		for (int i = 0; i < lines.size(); i++) {
 			int width = font.width(lines.get(i));
-			int x = Math.clamp((int) cx - width / 2, 2, Math.max(2, graphics.guiWidth() - width - 2));
-			graphics.text(font, lines.get(i), x, top + config.size + 3 + i * 10, 0xFFFFFFFF);
+			// Ngắn thì nằm giữa, dài hơn bản đồ thì thẳng mép ngoài với bản đồ.
+			int x = width <= config.size ? (int) cx - width / 2 : right ? left + config.size - width : left;
+			int y = top + config.size + TEXT_GAP + i * 10;
+			// Nền mờ để chữ trắng vẫn đọc được trên tuyết, lửa.
+			graphics.fill(x - 2, y - 1, x + width + 2, y + 9, 0x70101418);
+			graphics.text(font, lines.get(i), x, y, 0xFFFFFFFF);
 		}
 		if (names) {
 			NearbyNames.draw(graphics, font, here, angle, config, right, bottom, left, bottom ? top - 4 : top + config.size + 5 + textHeight);
