@@ -113,6 +113,7 @@ public final class MapSession {
 			epoch = WORKER.open(null);
 			Waypoints.open(null);
 			CompanionLink.clear();
+			StructureMarks.leave();
 			return;
 		}
 		Minecraft minecraft = Minecraft.getInstance();
@@ -304,12 +305,15 @@ public final class MapSession {
 		viewDimension = dimension;
 		viewLayer = number;
 		view = WORKER.view(layerOf(dimension, number));
+		Biomes.reset();
 	}
 
 	static void closeBigMap() {
 		viewDimension = null;
 		view = WORKER.view(null);
 		dropTiles();
+		Biomes.reset();
+		StructureMarks.stop();
 	}
 
 	// Xin lại các ô đang hiện, sau khi dựng thêm nhiều chunk. Ảnh cũ giữ tới khi có ảnh mới nên không nháy.
@@ -334,7 +338,7 @@ public final class MapSession {
 		return layer;
 	}
 
-	private static @Nullable ServerLevel saved(ResourceKey<Level> dimension) {
+	static @Nullable ServerLevel saved(ResourceKey<Level> dimension) {
 		var server = Minecraft.getInstance().getSingleplayerServer();
 		return server == null ? null : server.getLevel(dimension);
 	}

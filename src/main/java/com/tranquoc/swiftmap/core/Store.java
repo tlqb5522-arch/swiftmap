@@ -78,6 +78,12 @@ final class Store {
 		}
 	}
 
+	long[] keys() {
+		Set<Long> all = new HashSet<>(onDisk);
+		all.addAll(regions.keySet());
+		return all.stream().mapToLong(Long::longValue).toArray();
+	}
+
 	// Chunk đã có trên bản đồ chưa.
 	boolean known(int chunkX, int chunkZ) {
 		Region region = region(chunkX >> 5, chunkZ >> 5, false);
