@@ -41,14 +41,14 @@ final class Store {
 		if (region == null) {
 			if (onDisk.contains(key(x, z))) {
 				try {
-					region = Region.load(file(x, z));
+					region = Region.load(file(x, z), x, z);
 				} catch (IOException problem) {
 					MapWorker.LOGGER.warn("Cannot read map region {}, {}; it will be drawn again", x, z, problem);
 					onDisk.remove(key(x, z));
 				}
 			}
 			if (region == null && create) {
-				region = new Region();
+				region = new Region(x, z);
 			}
 			if (region != null) {
 				regions.put(key(x, z), region);
@@ -71,11 +71,21 @@ final class Store {
 			return null;
 		}
 		try {
-			return Region.loadThumbnail(file(x, z));
+			int[] saved = Region.loadThumbnail(file(x, z));
+			if (saved != null) {
+				return saved;
+			}
 		} catch (IOException problem) {
 			MapWorker.LOGGER.warn("Cannot read map region {}, {}", x, z, problem);
 			return null;
 		}
+		// Đã sang mùa khác: vẽ lại rồi lưu, lần sau khỏi làm nữa.
+		Region region = region(x, z, false);
+		if (region == null) {
+			return null;
+		}
+		region.dirty = true;
+		return region.thumbnail(regions.get(key(x, z - 1)));
 	}
 
 	long[] keys() {
@@ -88,6 +98,12 @@ final class Store {
 	boolean known(int chunkX, int chunkZ) {
 		Region region = region(chunkX >> 5, chunkZ >> 5, false);
 		return region != null && region.known(chunkX, chunkZ);
+	}
+
+	// Chunk đã có và biết loại cây để đổi màu theo mùa.
+	boolean sorted(int chunkX, int chunkZ) {
+		Region region = region(chunkX >> 5, chunkZ >> 5, false);
+		return region != null && region.sorted(chunkX, chunkZ);
 	}
 
 	void saveAll() {

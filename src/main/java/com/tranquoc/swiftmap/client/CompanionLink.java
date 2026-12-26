@@ -1,5 +1,6 @@
 package com.tranquoc.swiftmap.client;
 
+import com.tranquoc.swiftmap.core.SeasonColors;
 import java.lang.reflect.Method;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,6 +25,9 @@ final class CompanionLink {
 	private static Method season;
 	private static Method day;
 	private static Method seasonsOn;
+	private static Method tint;
+	private static Method snow;
+	private static int colors;
 	private static int daysPerSeason;
 	private static volatile List<GlobalPos> homes = List.of();
 	private static @Nullable Component seasonText;
@@ -36,6 +40,11 @@ final class CompanionLink {
 
 	static @Nullable Component season() {
 		return MapConfig.current.season ? seasonText : null;
+	}
+
+	// Mùa để tô bản đồ (SeasonColors). Theo đúng cấu hình của Soulfellow Extras: tắt màu theo mùa ở đó thì bản đồ cũng thôi.
+	static int colors() {
+		return MapConfig.current.seasonColors ? colors : SeasonColors.NONE;
 	}
 
 	static void clear() {
@@ -52,8 +61,17 @@ final class CompanionLink {
 					day = manager.getMethod("dayOfSeason", Level.class);
 					// Thế giới có thể tắt mùa bằng luật chơi.
 					seasonsOn = Class.forName("com.tranquoc.soulfellow.extras.ExtrasRules").getMethod("seasons");
+					Class<?> climate = Class.forName("com.tranquoc.soulfellow.season.SeasonClimate");
+					tint = climate.getMethod("tintSeason");
+					snow = climate.getMethod("snowEnabled");
 					daysPerSeason = manager.getField("DAYS_PER_SEASON").getInt(null);
 				}
+				colors = switch (((Enum<?>) tint.invoke(null)).name()) {
+					case "SPRING" -> SeasonColors.SPRING;
+					case "AUTUMN" -> SeasonColors.AUTUMN;
+					case "WINTER" -> (boolean) snow.invoke(null) ? SeasonColors.WINTER : SeasonColors.WINTER_BARE;
+					default -> SeasonColors.NONE;
+				};
 				if (!(boolean) seasonsOn.invoke(null)) {
 					seasonText = null;
 				} else {

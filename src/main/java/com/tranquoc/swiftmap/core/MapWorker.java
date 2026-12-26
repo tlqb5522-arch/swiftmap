@@ -110,6 +110,15 @@ public final class MapWorker {
 		}
 	}
 
+	// Đổi mùa đang tô (SeasonColors): bản đồ nhỏ tự vẽ lại dần, bản đồ lớn thì phải xin lại các ô.
+	public void season(int season) {
+		order(() -> {
+			SeasonColors.current = season;
+			Arrays.fill(slots, EMPTY);
+			windowReady = false;
+		});
+	}
+
 	// Đổi lớp bản đồ lớn đang xem, null = đóng bản đồ lớn. Trả về số hiệu của các ô.
 	public int view(@Nullable Layer layer) {
 		synchronized (lock) {
@@ -436,8 +445,8 @@ public final class MapWorker {
 		WorldFiles world = Objects.requireNonNull(files);
 		Store store = Objects.requireNonNull(filesStore);
 		long start = System.nanoTime();
-		MapChunk chunk = world.poll(store::known);
-		if (chunk != null && !store.known(chunk.x(), chunk.z())) {
+		MapChunk chunk = world.poll(store::sorted);
+		if (chunk != null && !store.sorted(chunk.x(), chunk.z())) {
 			paint(store, chunk);
 		}
 		progress = new Progress(store.layer, world.done(), world.total());

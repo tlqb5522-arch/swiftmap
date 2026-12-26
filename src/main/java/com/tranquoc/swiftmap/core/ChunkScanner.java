@@ -1,5 +1,6 @@
 package com.tranquoc.swiftmap.core;
 
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.BlockGetter;
@@ -17,6 +18,9 @@ public final class ChunkScanner {
 	public static final int SURFACE = Integer.MIN_VALUE;
 	private static final int DEEPEST_WATER = 12;
 
+	// Rừng lốm đốm vốn mùa thu quanh năm, cỏ ở đó không đổi màu. Phía máy chơi đặt, vì chỉ sổ quần xã mới biết tên.
+	public static volatile Predicate<Biome> dappled = biome -> false;
+
 	private ChunkScanner() {}
 
 	public static void scan(MapChunk chunk, Layer layer, int[] colors, short[] heights) {
@@ -32,10 +36,21 @@ public final class ChunkScanner {
 				int y = layer.top() == SURFACE ? chunk.surface(x, z) : caveTop(blocks, pos, layer.top(), Math.max(bottom, layer.lowest()));
 				colors[index] = 0;
 				heights[index] = Short.MIN_VALUE;
+				boolean snowed = false;
 				for (; y >= bottom; y--) {
 					BlockState state = blocks.getBlockState(pos.setY(y));
 					if (state.isAir()) {
 						continue;
+					}
+					// Tuyết, băng chỉ có vì đang mùa Đông: lưu thứ nằm dưới, kẻo sang Hạ bản đồ vẫn trắng.
+					if (state.is(Blocks.SNOW) && !SeasonColors.alwaysCold(biome(chunk, pos, y), y)) {
+						snowed = true;
+						continue;
+					}
+					if (state.is(Blocks.ICE) && !SeasonColors.alwaysCold(biome(chunk, pos, y), y)) {
+						colors[index] = SeasonColors.tag(water(chunk, pos, y, bottom), SeasonColors.FROZEN, true);
+						heights[index] = (short) y;
+						break;
 					}
 					if (state.getFluidState().is(FluidTags.WATER)) {
 						colors[index] = water(chunk, pos, y, bottom);
@@ -44,7 +59,7 @@ public final class ChunkScanner {
 					}
 					int color = color(chunk, pos, state);
 					if (color != 0) {
-						colors[index] = color;
+						colors[index] = snowed && color >>> 24 == 255 ? SeasonColors.tag(color, SeasonColors.PLAIN, true) : color;
 						heights[index] = (short) y;
 						break;
 					}
@@ -69,8 +84,9 @@ public final class ChunkScanner {
 		int floor = 0;
 		for (int y = top; y >= bottom && depth < DEEPEST_WATER; y--) {
 			BlockState state = chunk.blocks().getBlockState(pos.setY(y));
-			if (!state.getFluidState().is(FluidTags.WATER)) {
+			if (!state.getFluidState().is(FluidTags.WATER) && !(y == top && state.is(Blocks.ICE))) {
 				floor = color(chunk, pos, state);
+				floor = floor == 0 ? 0 : floor | 0xFF000000;
 				break;
 			}
 			depth++;
@@ -89,7 +105,9 @@ public final class ChunkScanner {
 		if (map == MapColor.PLANT) {
 			if (block instanceof LeavesBlock) {
 				int leaves = block == Blocks.SPRUCE_LEAVES ? 0x619961 : block == Blocks.BIRCH_LEAVES ? 0x80A755 : biome(chunk, pos, pos.getY()).getFoliageColor();
-				return shade(leaves, 0.62f);
+				int kind = SeasonColors.leafKind(block);
+				int color = shade(leaves, 0.62f);
+				return kind == SeasonColors.PLAIN ? color : SeasonColors.tag(color, kind, SeasonColors.coldInWinter(biome(chunk, pos, pos.getY())));
 			}
 			if (!(block instanceof CropBlock) && state.getCollisionShape(chunk.blocks(), pos).isEmpty()) {
 				return 0;
@@ -100,7 +118,9 @@ public final class ChunkScanner {
 			return 0xFFD9661C;
 		}
 		if (block == Blocks.GRASS_BLOCK) {
-			return shade(biome(chunk, pos, pos.getY()).getGrassColor(pos.getX(), pos.getZ()), 0.72f);
+			Biome biome = biome(chunk, pos, pos.getY());
+			return SeasonColors.tag(shade(biome.getGrassColor(pos.getX(), pos.getZ()), 0.72f), dappled.test(biome) ? SeasonColors.DAPPLED_GRASS : SeasonColors.GRASS,
+					SeasonColors.coldInWinter(biome));
 		}
 		return shade(map.col, 0.86f);
 	}
@@ -116,7 +136,7 @@ public final class ChunkScanner {
 		return 0xFF000000 | r << 16 | g << 8 | b;
 	}
 
-	private static int mix(int from, int to, float amount) {
+	static int mix(int from, int to, float amount) {
 		int r = (int) ((from >> 16 & 255) * (1 - amount) + (to >> 16 & 255) * amount);
 		int g = (int) ((from >> 8 & 255) * (1 - amount) + (to >> 8 & 255) * amount);
 		int b = (int) ((from & 255) * (1 - amount) + (to & 255) * amount);
