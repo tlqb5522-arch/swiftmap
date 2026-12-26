@@ -138,5 +138,7 @@
   "swiftmap.structure.formationsoverworld.wagon": "Xe kéo",
   "swiftmap.structure.formationsoverworld.well": "Giếng",
   "swiftmap.structure.formationsoverworld.witch_tower": "Tháp phù thủy",
-  "swiftmap.option.season_colors": "Màu theo mùa"
+  "swiftmap.option.season_colors": "Màu theo mùa",
+  "swiftmap.option.unseen_waystones": "Trụ chưa kích hoạt",
+  "swiftmap.unseen_waystone": "Trụ dịch chuyển chưa kích hoạt"
 }

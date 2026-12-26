@@ -11,6 +11,7 @@ Bản đồ nhỏ và bản đồ thế giới nhẹ cho Fabric (26.3, 26.4), ch
 - Đứng trên mặt đất thì không chấm quái, thú trong hang bên dưới; ở trong hang thì bỏ con cách quá 24 khối theo chiều cao.
 - Bản đồ lớn: trỏ chuột vào đâu thì hiện tên quần xã ở đó; công trình trong phần đã khám phá có ký hiệu, trỏ vào thì hiện tên (chơi đơn; chỉnh ở mục "Công trình").
 - Có Soulfellow Extras thì cỏ, lá trên bản đồ đổi màu theo mùa cùng công thức với trong game, kể cả chỗ ở xa. Bản đồ lưu màu gốc, loại cây nằm ở kênh alpha (`core/SeasonColors`).
+- Trụ dịch chuyển (Waystones) chưa kích hoạt trong 512 khối hiện màu cam, cái gần nhất ghim ở mép bản đồ nhỏ (chơi đơn, trụ phải nằm trong vùng game đã tải).
 - Phím: M bản đồ lớn, N tạo điểm, U danh sách điểm, `[` `]` thu phóng bản đồ nhỏ.
 
 Build: `gradlew.bat assemble`. Nhánh `26.3` là nhánh chính, `26.4` chỉ khác `mc.properties` và các gói `client/mc`, `core/mc`.

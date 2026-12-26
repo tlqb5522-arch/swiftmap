@@ -16,6 +16,9 @@ final class Icons {
 	static final Identifier ROUND_FRAME = image("frame_round");
 	static final Identifier SQUARE_FRAME = image("frame_square");
 
+	// Trụ dịch chuyển chưa kích hoạt: cùng hình, ngả cam.
+	static final int UNSEEN = 0xFFFFA63D;
+
 	private Icons() {}
 
 	private static Identifier image(String name) {

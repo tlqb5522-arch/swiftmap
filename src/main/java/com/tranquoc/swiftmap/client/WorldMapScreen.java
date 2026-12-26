@@ -295,6 +295,14 @@ final class WorldMapScreen extends McScreen {
 				label(graphics, Component.literal(stone.name()), x, y - 16);
 			}
 		}
+		for (WaystonesLink.Stone stone : WaystonesLink.unseen(dimension)) {
+			double x = screenX(stone.pos().getX() + 0.5);
+			double y = screenY(stone.pos().getZ() + 0.5);
+			Icons.draw(graphics, Icons.WAYSTONE, x, y, 11, 0, Icons.UNSEEN);
+			if (near(x, y, mouseX, mouseY)) {
+				label(graphics, Component.translatable("swiftmap.unseen_waystone"), x, y - 16);
+			}
+		}
 		for (Waypoints.Waypoint point : Waypoints.all()) {
 			if (point.shown && point.dimension.equals(dimension)) {
 				double x = screenX(point.x + 0.5);

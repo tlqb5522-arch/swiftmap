@@ -85,6 +85,13 @@ final class Minimap {
 			mark(config, stone.pos().getX() + 0.5 - here.x, stone.pos().getZ() + 0.5 - here.z, scale, cos, sin, edge, false,
 					(x, y) -> Icons.draw(graphics, Icons.WAYSTONE, cx + x, cy + y, 8, 0, -1));
 		}
+		// Trụ chưa kích hoạt gần nhất nằm ngoài khung thì ghim ở mép để biết đường mà tìm.
+		boolean nearest = true;
+		for (WaystonesLink.Stone stone : WaystonesLink.unseen(dimension)) {
+			mark(config, stone.pos().getX() + 0.5 - here.x, stone.pos().getZ() + 0.5 - here.z, scale, cos, sin, edge, nearest,
+					(x, y) -> Icons.draw(graphics, Icons.WAYSTONE, cx + x, cy + y, 8, 0, Icons.UNSEEN));
+			nearest = false;
+		}
 		for (Waypoints.Waypoint point : Waypoints.all()) {
 			if (point.shown && point.dimension.equals(dimension)) {
 				mark(config, point.x + 0.5 - here.x, point.z + 0.5 - here.z, scale, cos, sin, edge, true, (x, y) -> Icons.draw(graphics, point, cx + x, cy + y, 9));
