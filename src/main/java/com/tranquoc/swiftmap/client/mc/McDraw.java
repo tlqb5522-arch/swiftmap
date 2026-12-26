@@ -1,13 +1,12 @@
 package com.tranquoc.swiftmap.client.mc;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
@@ -18,7 +17,7 @@ public final class McDraw {
 	private McDraw() {}
 
 	// points: x, y, u, v cho từng đỉnh, 4 đỉnh một mảnh, xếp theo chiều trái trên, trái dưới, phải dưới, phải trên.
-	private record Shape(RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose, float[] points, ScreenRectangle scissorArea, ScreenRectangle bounds)
+	private record Shape(GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose, float[] points, ScreenRectangle scissorArea, ScreenRectangle bounds)
 			implements GuiElementRenderState {
 		@Override
 		public void buildVertices(VertexConsumer out) {
@@ -36,11 +35,11 @@ public final class McDraw {
 			bounds = scissor.intersection(bounds);
 		}
 		if (bounds != null) {
-			graphics.guiRenderState.addGuiElement(new Shape(RenderPipelines.GUI_TEXTURED, TextureSetup.singleTexture(texture, sampler), pose, points, scissor, bounds));
+			graphics.guiRenderState.addGuiElement(new Shape(GuiPipeline.TEXTURED, TextureSetup.singleTexture(texture, sampler), pose, points, scissor, bounds));
 		}
 	}
 
 	public static void image(GuiGraphicsExtractor graphics, Identifier image, int x, int y, int size, int imageSize, int color) {
-		graphics.blit(RenderPipelines.GUI_TEXTURED, image, x, y, 0, 0, size, size, imageSize, imageSize, imageSize, imageSize, color);
+		graphics.blit(GuiPipeline.TEXTURED, image, x, y, 0, 0, size, size, imageSize, imageSize, imageSize, imageSize, color);
 	}
 }

@@ -17,9 +17,9 @@ public abstract class McScreen extends Screen {
 	protected void drawOver(GuiGraphicsExtractor graphics) {}
 
 	@Override
-	public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		draw(graphics, mouseX, mouseY);
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+	public final void extractRenderState(GuiGraphicsExtractor graphics) {
+		draw(graphics, graphics.mouseX(), graphics.mouseY());
+		super.extractRenderState(graphics);
 		drawOver(graphics);
 	}
 }

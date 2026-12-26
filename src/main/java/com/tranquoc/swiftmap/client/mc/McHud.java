@@ -11,6 +11,6 @@ public final class McHud {
 	private McHud() {}
 
 	public static void beforeChat(Identifier id, Consumer<GuiGraphicsExtractor> draw) {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id, (graphics, delta) -> draw.accept(graphics));
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id, draw::accept);
 	}
 }
