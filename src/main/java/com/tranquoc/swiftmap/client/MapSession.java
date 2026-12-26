@@ -30,6 +30,9 @@ public final class MapSession {
 	private static final Map<MapWorker.TileKey, GpuMap> tiles = new HashMap<>();
 	private static final java.util.Set<MapWorker.TileKey> asked = new java.util.HashSet<>();
 
+	// Các ô đã hỏi nhưng chưa khám phá.
+	private static final java.util.Set<MapWorker.TileKey> empty = new java.util.HashSet<>();
+
 	private static ClientLevel level;
 	private static Path worldFolder;
 	private static int layer;
@@ -189,6 +192,10 @@ public final class MapSession {
 				window.write(image.pixels(), (x & 31) * 16, (z & 31) * 16, 16, 16);
 			}
 			GpuMap tile = tiles.get(new MapWorker.TileKey(1, x >> 5, z >> 5));
+			if (empty.remove(new MapWorker.TileKey(1, x >> 5, z >> 5))) {
+				// Vùng trước đó còn trống, giờ có chunk đầu tiên: xin lại cả ô.
+				asked.remove(new MapWorker.TileKey(1, x >> 5, z >> 5));
+			}
 			if (tile != null) {
 				tile.write(image.pixels(), (x & 31) * 16, (z & 31) * 16, 16, 16);
 			}
@@ -198,7 +205,12 @@ public final class MapSession {
 			if (tile == null) {
 				break;
 			}
-			if (tile.epoch() == epoch && bigMap && tile.pixels() != null) {
+			if (tile.epoch() != epoch || !bigMap) {
+				continue;
+			}
+			if (tile.pixels() == null) {
+				empty.add(tile.key());
+			} else {
 				GpuMap map = tiles.computeIfAbsent(tile.key(), key -> new GpuMap("Swift Map tile"));
 				map.write(tile.pixels(), 0, 0, GpuMap.SIZE, GpuMap.SIZE);
 			}
@@ -240,6 +252,7 @@ public final class MapSession {
 		}
 		for (MapWorker.TileKey key : far) {
 			asked.remove(key);
+			empty.remove(key);
 			GpuMap map = tiles.remove(key);
 			if (map != null) {
 				map.close();
@@ -252,5 +265,6 @@ public final class MapSession {
 		tiles.values().forEach(GpuMap::close);
 		tiles.clear();
 		asked.clear();
+		empty.clear();
 	}
 }

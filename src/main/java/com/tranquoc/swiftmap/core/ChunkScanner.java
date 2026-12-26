@@ -95,6 +95,10 @@ public final class ChunkScanner {
 				return 0;
 			}
 		}
+		if (state.getFluidState().is(FluidTags.LAVA)) {
+			// Màu bản đồ gốc của dung nham là đỏ tươi, rất chói khi cả biển dung nham hiện lên.
+			return 0xFFD9661C;
+		}
 		if (block == Blocks.GRASS_BLOCK) {
 			return shade(biome(chunk, pos, pos.getY()).getGrassColor(pos.getX(), pos.getZ()), 0.72f);
 		}

@@ -58,7 +58,9 @@ final class WorldMapScreen extends McScreen {
 	@Override
 	protected void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		graphics.fill(0, 0, width, height, 0xFF101418);
-		int step = zoom >= 0.25 ? 1 : 4;
+		// Thu nhỏ tới mức một điểm ảnh chứa hơn hai khối thì dùng ảnh đã rút gọn 4 lần.
+		double pixels = zoom * minecraft.getWindow().getGuiScale();
+		int step = pixels >= 0.5 ? 1 : 4;
 		double tile = GpuMap.SIZE * step;
 		double left = centerX - width / 2.0 / zoom;
 		double top = centerZ - height / 2.0 / zoom;
@@ -67,7 +69,7 @@ final class WorldMapScreen extends McScreen {
 		int x1 = (int) Math.floor((left + width / zoom) / tile);
 		int z1 = (int) Math.floor((top + height / zoom) / tile);
 		MapSession.keepTiles(step, x0, z0, x1, z1);
-		boolean smooth = zoom / step * step * minecraft.getWindow().getGuiScale() < 1 || step > 1;
+		boolean smooth = pixels * step < 1.5;
 		for (int z = z0; z <= z1; z++) {
 			for (int x = x0; x <= x1; x++) {
 				GpuMap map = MapSession.tile(step, x, z);
