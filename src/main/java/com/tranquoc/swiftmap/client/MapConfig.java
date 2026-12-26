@@ -14,16 +14,19 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class MapConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	public static final int[] RADII = {32, 48, 64, 96, 128, 192, 224};
-	public static final int[] SIZES = {72, 88, 104, 120, 144, 168};
+	public static final int[] SIZES = {48, 56, 64, 72, 80, 88, 104, 120, 144, 168};
+	private static final int VERSION = 2;
 
 	public static MapConfig current = new MapConfig();
 
+	// Tệp cũ không có mục này nên đọc ra 0.
+	public int configVersion;
 	public boolean minimap = true;
 	public boolean round = true;
 	public boolean rotate = true;
 	// 0 trái trên, 1 phải trên, 2 trái dưới, 3 phải dưới.
 	public int corner = 0;
-	public int size = 104;
+	public int size = 72;
 	// Số khối nhìn được từ tâm ra mép.
 	public int radius = 64;
 	public boolean coordinates = true;
@@ -32,6 +35,8 @@ public final class MapConfig {
 	public boolean companions = true;
 	public boolean hostiles = true;
 	public boolean animals = true;
+	// Giữ phím danh sách người chơi (Tab) để xem tên sinh vật quanh mình.
+	public boolean namesOnTab = true;
 	public boolean waystones = true;
 	public boolean waypointsInWorld = true;
 	public boolean deathPoint = true;
@@ -45,6 +50,10 @@ public final class MapConfig {
 			try (Reader reader = Files.newBufferedReader(file())) {
 				MapConfig read = GSON.fromJson(reader, MapConfig.class);
 				if (read != null) {
+					// Bản 0.1.0 mặc định 104, hơi to; ai chưa tự chỉnh thì thu về cỡ mới.
+					if (read.configVersion < 2 && read.size == 104) {
+						read.size = 72;
+					}
 					read.size = Math.clamp(read.size, SIZES[0], SIZES[SIZES.length - 1]);
 					read.radius = Math.clamp(read.radius, RADII[0], RADII[RADII.length - 1]);
 					read.corner = Math.clamp(read.corner, 0, 3);
@@ -57,6 +66,7 @@ public final class MapConfig {
 	}
 
 	public static void save() {
+		current.configVersion = VERSION;
 		try (Writer writer = Files.newBufferedWriter(file())) {
 			GSON.toJson(current, writer);
 		} catch (IOException problem) {

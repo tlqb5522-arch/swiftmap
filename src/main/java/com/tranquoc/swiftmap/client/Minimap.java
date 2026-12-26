@@ -74,6 +74,7 @@ final class Minimap {
 				mark(config, point.x + 0.5 - here.x, point.z + 0.5 - here.z, scale, cos, sin, edge, true, (x, y) -> Icons.draw(graphics, point, cx + x, cy + y, 9));
 			}
 		}
+		boolean names = config.namesOnTab && minecraft.options.keyPlayerList.isDown();
 		Icons.draw(graphics, Icons.ARROW, cx, cy, 9, config.rotate ? 0 : turn, -1);
 
 		Identifier frame = config.round ? Icons.ROUND_FRAME : Icons.SQUARE_FRAME;
@@ -87,6 +88,9 @@ final class Minimap {
 			int width = font.width(lines.get(i));
 			int x = Math.clamp((int) cx - width / 2, 2, Math.max(2, graphics.guiWidth() - width - 2));
 			graphics.text(font, lines.get(i), x, top + config.size + 3 + i * 10, 0xFFFFFFFF);
+		}
+		if (names) {
+			NearbyNames.draw(graphics, font, here, angle, config, right, bottom, left, bottom ? top - 4 : top + config.size + 5 + textHeight);
 		}
 	}
 

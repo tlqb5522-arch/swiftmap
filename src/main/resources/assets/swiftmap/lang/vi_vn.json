@@ -43,5 +43,7 @@
   "swiftmap.option.animals": "Động vật, dân làng",
   "swiftmap.option.waystones": "Trụ dịch chuyển",
   "swiftmap.option.in_world": "Điểm trong tầm nhìn",
-  "swiftmap.option.death": "Ghi chỗ chết"
+  "swiftmap.option.death": "Ghi chỗ chết",
+  "swiftmap.option.names": "Giữ Tab xem tên",
+  "swiftmap.nobody": "Không có ai quanh đây"
 }
