@@ -38,6 +38,7 @@ final class MapConfigScreen extends McScreen {
 		toggle("companions", () -> config.companions, on -> config.companions = on);
 		toggle("hostiles", () -> config.hostiles, on -> config.hostiles = on);
 		toggle("animals", () -> config.animals, on -> config.animals = on);
+		toggle("items", () -> config.items, on -> config.items = on);
 		toggle("names", () -> config.namesOnTab, on -> config.namesOnTab = on);
 		toggle("waystones", () -> config.waystones, on -> config.waystones = on);
 		toggle("in_world", () -> config.waypointsInWorld, on -> config.waypointsInWorld = on);

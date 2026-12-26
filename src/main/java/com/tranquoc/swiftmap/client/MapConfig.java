@@ -38,6 +38,7 @@ public final class MapConfig {
 	public boolean companions = true;
 	public boolean hostiles = true;
 	public boolean animals = true;
+	public boolean items = true;
 	// Giữ phím danh sách người chơi (Tab) để xem tên sinh vật quanh mình.
 	public boolean namesOnTab = true;
 	public boolean waystones = true;

@@ -11,7 +11,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Util;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 // Bản đồ nhỏ. Mỗi khung hình chỉ dán một ảnh có sẵn rồi chấm thêm vài hình nhỏ.
 final class Minimap {
@@ -19,6 +23,11 @@ final class Minimap {
 	private static final int CIRCLE_PIECES = 24;
 	// Khoảng từ mép dưới bản đồ tới dòng chữ đầu, chừa chỗ cho chữ chỉ hướng nằm trên viền.
 	private static final int TEXT_GAP = 7;
+
+	// Tên quần xã chỉ hiện chừng này sau khi bước sang vùng mới.
+	private static final long BIOME_SHOWN = 5000;
+	private static @Nullable ResourceKey<Biome> biome;
+	private static long biomeSince;
 
 	private Minimap() {}
 
@@ -62,7 +71,7 @@ final class Minimap {
 			if (inside(config.round, x, y, edge)) {
 				// Ở cao hay thấp hơn nhiều thì mờ đi.
 				int alpha = (int) Math.clamp(300 - Math.abs(at.y - here.y) * 8, 70, 255);
-				Icons.draw(graphics, Icons.DOT, cx + x, cy + y, dot.named() ? 7 : 5, 0, dot.color() & 0xFFFFFF | alpha << 24);
+				Icons.draw(graphics, dot, cx + x, cy + y, dot.color() & 0xFFFFFF | alpha << 24);
 			}
 		}
 		String dimension = MapSession.dimension();
@@ -179,12 +188,24 @@ final class Minimap {
 			lines.add(Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
 		}
 		if (config.biome) {
-			minecraft.level.getBiome(pos).unwrapKey().ifPresent(key -> lines.add(Component.translatable(key.identifier().toLanguageKey("biome"))));
+			Component name = newBiome(minecraft, pos);
+			if (name != null) {
+				lines.add(name);
+			}
 		}
 		Component season = CompanionLink.season();
 		if (season != null) {
 			lines.add(season);
 		}
 		return lines;
+	}
+
+	private static @Nullable Component newBiome(Minecraft minecraft, BlockPos pos) {
+		ResourceKey<Biome> now = minecraft.level.getBiome(pos).unwrapKey().orElse(null);
+		if (now != biome) {
+			biome = now;
+			biomeSince = Util.getMillis();
+		}
+		return now == null || Util.getMillis() - biomeSince > BIOME_SHOWN ? null : Component.translatable(now.identifier().toLanguageKey("biome"));
 	}
 }

@@ -81,6 +81,9 @@ final class NearbyNames {
 	private static List<Map.Entry<String, Row>> rows(Vec3 here, int radius) {
 		List<Row> all = new ArrayList<>();
 		for (Dots.Dot dot : Dots.dots()) {
+			if (dot.item()) {
+				continue;
+			}
 			double x = dot.entity().getX() - here.x;
 			double z = dot.entity().getZ() - here.z;
 			if (x * x + z * z <= (double) radius * radius) {
