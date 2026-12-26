@@ -192,6 +192,11 @@ public final class MapSession {
 	}
 
 	// Vẽ theo tầng 32 khối. Chỉ đổi tầng khi đã qua ranh 4 khối, đi lại sát ranh không bị nhấp nháy.
+	// Đang xem mặt đất (không phải tầng hang hay tầng Nether).
+	static boolean onSurface() {
+		return layer == SURFACE;
+	}
+
 	private static void changeLayer(int y) {
 		if (y >= layer * Layer.HEIGHT - 4 && y < (layer + 1) * Layer.HEIGHT + 4) {
 			return;
