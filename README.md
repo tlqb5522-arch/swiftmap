@@ -9,6 +9,7 @@ Bản đồ nhỏ và bản đồ thế giới nhẹ cho Fabric (26.3, 26.4), ch
 - Nhập điểm của Xaero's Minimap, hiện nhà bạn đồng hành và mùa của Soulfellow (không bắt buộc).
 - Đồ rơi quanh mình là hình thoi đỏ viền trắng, quái vật là chấm tròn đỏ. Tên quần xã chỉ hiện vài giây khi sang vùng mới.
 - Đứng trên mặt đất thì không chấm quái, thú trong hang bên dưới; ở trong hang thì bỏ con cách quá 24 khối theo chiều cao.
+- Bản đồ lớn: trỏ chuột vào đâu thì hiện tên quần xã ở đó; công trình trong phần đã khám phá có ký hiệu, trỏ vào thì hiện tên (chơi đơn; chỉnh ở mục "Công trình").
 - Phím: M bản đồ lớn, N tạo điểm, U danh sách điểm, `[` `]` thu phóng bản đồ nhỏ.
 
 Build: `gradlew.bat assemble`. Nhánh `26.3` là nhánh chính, `26.4` chỉ khác `mc.properties` và các gói `client/mc`, `core/mc`.

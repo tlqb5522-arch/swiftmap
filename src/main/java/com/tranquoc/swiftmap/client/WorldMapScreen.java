@@ -4,6 +4,7 @@ import com.tranquoc.swiftmap.client.mc.McDraw;
 import com.tranquoc.swiftmap.client.mc.McScreen;
 import com.tranquoc.swiftmap.core.Layer;
 import com.tranquoc.swiftmap.core.MapWorker;
+import com.tranquoc.swiftmap.core.Structures;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -20,6 +21,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 // Bản đồ lớn: kéo để di chuyển, lăn chuột để phóng to thu nhỏ, chuột phải để mở bảng chọn.
 final class WorldMapScreen extends McScreen {
@@ -49,6 +51,7 @@ final class WorldMapScreen extends McScreen {
 			placed = true;
 		}
 		MapSession.openBigMap();
+		StructureMarks.search(MapSession.viewDimension(), Mth.floor(centerX), Mth.floor(centerZ));
 		menu.clear();
 		int width = Math.min(96, (this.width - 14) / 6);
 		int x = (this.width - width * 6 - 10) / 2;
@@ -96,6 +99,7 @@ final class WorldMapScreen extends McScreen {
 			build.setMessage(Component.translatable("swiftmap.build"));
 			if (building) {
 				MapSession.refreshBigMap();
+				StructureMarks.search(MapSession.viewDimension(), Mth.floor(centerX), Mth.floor(centerZ));
 			}
 		}
 		building = progress != null;
@@ -190,13 +194,75 @@ final class WorldMapScreen extends McScreen {
 		Component text = Component.literal(blockX + ", " + blockZ);
 		graphics.fill(width / 2 - 45, 3, width / 2 + 45, 16, 0x90000000);
 		graphics.centeredText(font, text, width / 2, 6, 0xFFFFFFFF);
+		if (menu.isEmpty() && !dragging && !overButton(mouseX, mouseY)) {
+			hint(graphics, mouseX, mouseY, blockX, blockZ);
+		}
 		if (!menu.isEmpty()) {
 			graphics.nextStratum();
 			Icons.draw(graphics, Icons.DOT, menuX, menuY, 7, 0, 0xFFFFFFFF);
 		}
 	}
 
+	private boolean overButton(int mouseX, int mouseY) {
+		return children().stream().anyMatch(widget -> widget.isMouseOver(mouseX, mouseY));
+	}
+
+	// Bảng nhỏ cạnh con trỏ: tên công trình đang trỏ và tên quần xã.
+	private void hint(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int blockX, int blockZ) {
+		List<Component> lines = new ArrayList<>(2);
+		if (pointed != null) {
+			lines.add(StructureMarks.look(pointed.id()).name());
+		}
+		Component biome = Biomes.at(MapSession.viewDimension(), blockX, blockZ);
+		if (biome != null) {
+			lines.add(biome);
+		}
+		if (lines.isEmpty()) {
+			return;
+		}
+		int wide = lines.stream().mapToInt(font::width).max().orElse(0) + 6;
+		int tall = lines.size() * 10 + 3;
+		int x = mouseX + 10 + wide > width ? mouseX - 6 - wide : mouseX + 10;
+		int y = Math.min(mouseY + 8, height - 26 - tall);
+		graphics.nextStratum();
+		graphics.fill(x, y, x + wide, y + tall, 0xD0101418);
+		for (int i = 0; i < lines.size(); i++) {
+			graphics.text(font, lines.get(i), x + 3, y + 2 + i * 10, pointed != null && i == 0 ? 0xFFFFD24A : 0xFFFFFFFF);
+		}
+	}
+
+	private Structures.@Nullable Found pointed;
+
+	// Thu nhỏ thì bớt công trình vụn trước, và bỏ cái nằm chồng lên cái đã vẽ.
+	private void structures(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		pointed = null;
+		List<double[]> drawn = new ArrayList<>();
+		for (int pass = 0; pass < 2; pass++) {
+			if (zoom < (pass == 0 ? 0.12 : 0.6)) {
+				break;
+			}
+			for (Structures.Found place : StructureMarks.shown(MapSession.viewDimension())) {
+				double x = screenX(place.x());
+				double y = screenY(place.z());
+				if (x < -10 || y < -10 || x > width + 10 || y > height + 10 || StructureMarks.hidden(place)) {
+					continue;
+				}
+				StructureMarks.Look look = StructureMarks.look(place.id());
+				if (look.common() != (pass == 1) || drawn.stream().anyMatch(at -> Math.abs(at[0] - x) < 9 && Math.abs(at[1] - y) < 9)) {
+					continue;
+				}
+				drawn.add(new double[] {x, y});
+				StructureMarks.draw(graphics, look, x, y, zoom >= 0.6);
+				if (pointed == null && near(x, y, mouseX, mouseY)) {
+					pointed = place;
+				}
+			}
+		}
+	}
+
 	private void marks(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		structures(graphics, mouseX, mouseY);
+		graphics.nextStratum();
 		float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 		boolean here = MapSession.viewingHere();
 		String dimension = MapSession.viewDimension().identifier().toString();
@@ -329,8 +395,9 @@ final class WorldMapScreen extends McScreen {
 	}
 
 	private void openMenu(int x, int y) {
-		int blockX = Mth.floor(worldX(x));
-		int blockZ = Mth.floor(worldZ(y));
+		Structures.Found place = pointed;
+		int blockX = place != null ? place.x() : Mth.floor(worldX(x));
+		int blockZ = place != null ? place.z() : Mth.floor(worldZ(y));
 		menuX = x;
 		menuY = y;
 		Waypoints.Waypoint picked = null;
@@ -360,6 +427,9 @@ final class WorldMapScreen extends McScreen {
 			item("swiftmap.new_here", () -> withHeight(blockX, blockZ, height -> {
 				Waypoints.Waypoint point = SwiftMapClient.newWaypoint(blockX, height, blockZ);
 				point.dimension = MapSession.viewDimension().identifier().toString();
+				if (place != null) {
+					point.name = StructureMarks.look(place.id()).name().getString();
+				}
 				minecraft.gui.setScreen(new WaypointEditScreen(this, point, true));
 			}));
 			if (teleport) {

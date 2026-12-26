@@ -42,6 +42,8 @@ public final class MapConfig {
 	// Giữ phím danh sách người chơi (Tab) để xem tên sinh vật quanh mình.
 	public boolean namesOnTab = true;
 	public boolean waystones = true;
+	// Công trình trên bản đồ lớn (chơi đơn): 0 tắt, 1 chỉ trên mặt đất, 2 cả dưới lòng đất.
+	public int structures = 2;
 	public boolean waypointsInWorld = true;
 	public boolean deathPoint = true;
 
@@ -61,6 +63,7 @@ public final class MapConfig {
 					read.size = Math.clamp(read.size, SIZES[0], SIZES[SIZES.length - 1]);
 					read.radius = Math.clamp(read.radius, RADII[0], RADII[RADII.length - 1]);
 					read.corner = Math.clamp(read.corner, 0, 3);
+					read.structures = Math.clamp(read.structures, 0, 2);
 					current = read;
 				}
 			} catch (IOException | JsonParseException problem) {

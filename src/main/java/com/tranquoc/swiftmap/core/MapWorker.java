@@ -3,6 +3,7 @@ package com.tranquoc.swiftmap.core;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -157,6 +158,27 @@ public final class MapWorker {
 			Region region = store == null ? null : store.region(x >> 9, z >> 9, false);
 			short height = region == null ? Short.MIN_VALUE : region.heights[(z & 511) * Region.SIZE + (x & 511)];
 			answer.complete(height == Short.MIN_VALUE ? null : (int) height);
+		});
+		return answer;
+	}
+
+	// Các vùng 512x512 đã có trên lớp bản đồ lớn đang xem.
+	public CompletableFuture<long[]> regions() {
+		CompletableFuture<long[]> answer = new CompletableFuture<>();
+		order(() -> answer.complete(view == null ? new long[0] : view.keys()));
+		return answer;
+	}
+
+	// Chunk nào của vùng đã được vẽ (z * 32 + x).
+	public CompletableFuture<BitSet> knownChunks(int regionX, int regionZ) {
+		CompletableFuture<BitSet> answer = new CompletableFuture<>();
+		order(() -> {
+			BitSet known = new BitSet(1024);
+			Region region = view == null ? null : view.region(regionX, regionZ, false);
+			for (int i = 0; region != null && i < 1024; i++) {
+				known.set(i, region.known(i & 31, i >> 5));
+			}
+			answer.complete(known);
 		});
 		return answer;
 	}

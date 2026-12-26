@@ -68,7 +68,7 @@ public final class WorldFiles {
 		for (int looked = 0; looked < 256 && reading.size() < IN_FLIGHT && next < waiting.size(); looked++) {
 			long pos = waiting.get(next++);
 			if (!skip.skip(ChunkPos.getX(pos), ChunkPos.getZ(pos))) {
-				reading.add(new Reading(pos, read(new ChunkPos(ChunkPos.getX(pos), ChunkPos.getZ(pos)))));
+				reading.add(new Reading(pos, read(level, new ChunkPos(ChunkPos.getX(pos), ChunkPos.getZ(pos)))));
 			}
 		}
 		Reading first = reading.peek();
@@ -79,7 +79,8 @@ public final class WorldFiles {
 		return first.chunk().isCompletedExceptionally() ? null : first.chunk().join();
 	}
 
-	private CompletableFuture<@Nullable MapChunk> read(ChunkPos pos) {
+	// Đọc một chunk đã lưu; null = chưa có hoặc chưa sinh xong.
+	public static CompletableFuture<@Nullable MapChunk> read(ServerLevel level, ChunkPos pos) {
 		ChunkMap storage = level.getChunkSource().chunkMap;
 		return storage.read(pos).thenApplyAsync(saved -> saved.map(tag -> {
 			SerializableChunkData data = SerializableChunkData.parse(level, level.palettedContainerFactory(), storage.upgradeChunkTag(tag, -1,
@@ -90,7 +91,7 @@ public final class WorldFiles {
 	}
 
 	// Một luồng riêng ưu tiên thấp, không chen vào các luồng nạp chunk của game.
-	private static final java.util.concurrent.Executor READER = java.util.concurrent.Executors.newSingleThreadExecutor(work -> {
+	static final java.util.concurrent.Executor READER = java.util.concurrent.Executors.newSingleThreadExecutor(work -> {
 		Thread thread = new Thread(work, "Swift Map reader");
 		thread.setDaemon(true);
 		thread.setPriority(Thread.MIN_PRIORITY);
