@@ -10,7 +10,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 // Bản đồ nhỏ. Mỗi khung hình chỉ dán một ảnh có sẵn rồi chấm thêm vài hình nhỏ.
@@ -61,7 +60,7 @@ final class Minimap {
 			double y = -dx * sin + dz * cos;
 			if (inside(config.round, x, y, edge)) {
 				// Ở cao hay thấp hơn nhiều thì mờ đi.
-				int alpha = (int) Mth.clamp(300 - Math.abs(at.y - here.y) * 8, 70, 255);
+				int alpha = (int) Math.clamp(300 - Math.abs(at.y - here.y) * 8, 70, 255);
 				Icons.draw(graphics, Icons.DOT, cx + x, cy + y, dot.named() ? 7 : 5, 0, dot.color() & 0xFFFFFF | alpha << 24);
 			}
 		}
@@ -86,7 +85,7 @@ final class Minimap {
 		compass(graphics, font, "W", -Math.PI / 2, cx, cy, half, angle, config.round);
 		for (int i = 0; i < lines.size(); i++) {
 			int width = font.width(lines.get(i));
-			int x = Mth.clamp((int) cx - width / 2, 2, Math.max(2, graphics.guiWidth() - width - 2));
+			int x = Math.clamp((int) cx - width / 2, 2, Math.max(2, graphics.guiWidth() - width - 2));
 			graphics.text(font, lines.get(i), x, top + config.size + 3 + i * 10, 0xFFFFFFFF);
 		}
 	}

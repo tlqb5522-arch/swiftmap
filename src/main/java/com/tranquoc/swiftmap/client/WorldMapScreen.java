@@ -195,7 +195,7 @@ final class WorldMapScreen extends McScreen {
 		closeMenu();
 		double fixedX = worldX(x);
 		double fixedZ = worldZ(y);
-		zoom = Mth.clamp(zoom * Math.pow(1.25, scrollY), MIN_ZOOM, MAX_ZOOM);
+		zoom = Math.clamp(zoom * Math.pow(1.25, scrollY), MIN_ZOOM, MAX_ZOOM);
 		centerX = fixedX - (x - width / 2.0) / zoom;
 		centerZ = fixedZ - (y - height / 2.0) / zoom;
 		return true;

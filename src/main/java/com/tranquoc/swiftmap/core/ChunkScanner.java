@@ -1,5 +1,6 @@
 package com.tranquoc.swiftmap.core;
 
+import com.tranquoc.swiftmap.core.mc.McChunk;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.biome.Biome;
@@ -101,7 +102,7 @@ public final class ChunkScanner {
 	}
 
 	private static Biome biome(LevelChunk chunk, BlockPos pos, int y) {
-		return chunk.getNoiseBiome(pos.getX() >> 2, y >> 2, pos.getZ() >> 2).value();
+		return McChunk.biome(chunk, pos.getX(), y, pos.getZ());
 	}
 
 	static int shade(int rgb, float light) {
