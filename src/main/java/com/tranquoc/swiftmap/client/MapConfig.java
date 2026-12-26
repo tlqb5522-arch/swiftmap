@@ -31,6 +31,9 @@ public final class MapConfig {
 	public int radius = 64;
 	public boolean coordinates = true;
 	public boolean biome = true;
+	public boolean season = true;
+	// Xuống lòng đất thì bản đồ nhỏ tự đổi sang tầng hang.
+	public boolean caves = true;
 	public boolean players = true;
 	public boolean companions = true;
 	public boolean hostiles = true;

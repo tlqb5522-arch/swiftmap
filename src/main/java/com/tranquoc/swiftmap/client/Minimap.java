@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
@@ -64,11 +65,17 @@ final class Minimap {
 				Icons.draw(graphics, Icons.DOT, cx + x, cy + y, dot.named() ? 7 : 5, 0, dot.color() & 0xFFFFFF | alpha << 24);
 			}
 		}
-		for (WaystonesLink.Stone stone : WaystonesLink.stones()) {
+		String dimension = MapSession.dimension();
+		for (GlobalPos home : CompanionLink.homes()) {
+			if (home.dimension().equals(minecraft.level.dimension())) {
+				mark(config, home.pos().getX() + 0.5 - here.x, home.pos().getZ() + 0.5 - here.z, scale, cos, sin, edge, false,
+						(x, y) -> Icons.draw(graphics, Icons.HOME, cx + x, cy + y, 9, 0, -1));
+			}
+		}
+		for (WaystonesLink.Stone stone : WaystonesLink.stones(dimension)) {
 			mark(config, stone.pos().getX() + 0.5 - here.x, stone.pos().getZ() + 0.5 - here.z, scale, cos, sin, edge, false,
 					(x, y) -> Icons.draw(graphics, Icons.WAYSTONE, cx + x, cy + y, 8, 0, -1));
 		}
-		String dimension = MapSession.dimension();
 		for (Waypoints.Waypoint point : Waypoints.all()) {
 			if (point.shown && point.dimension.equals(dimension)) {
 				mark(config, point.x + 0.5 - here.x, point.z + 0.5 - here.z, scale, cos, sin, edge, true, (x, y) -> Icons.draw(graphics, point, cx + x, cy + y, 9));
@@ -162,13 +169,17 @@ final class Minimap {
 	}
 
 	private static List<Component> lines(Minecraft minecraft, MapConfig config, LocalPlayer player) {
-		List<Component> lines = new ArrayList<>(2);
+		List<Component> lines = new ArrayList<>(3);
 		BlockPos pos = player.blockPosition();
 		if (config.coordinates) {
 			lines.add(Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
 		}
 		if (config.biome) {
 			minecraft.level.getBiome(pos).unwrapKey().ifPresent(key -> lines.add(Component.translatable(key.identifier().toLanguageKey("biome"))));
+		}
+		Component season = CompanionLink.season();
+		if (season != null) {
+			lines.add(season);
 		}
 		return lines;
 	}

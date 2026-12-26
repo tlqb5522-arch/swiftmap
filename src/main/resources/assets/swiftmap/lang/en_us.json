@@ -45,5 +45,20 @@
   "swiftmap.option.in_world": "In-World Waypoints",
   "swiftmap.option.death": "Mark Deaths",
   "swiftmap.option.names": "Names While Holding Tab",
-  "swiftmap.nobody": "Nobody nearby"
+  "swiftmap.nobody": "Nobody nearby",
+  "swiftmap.surface": "Surface",
+  "swiftmap.layer": "Layer Y %s–%s",
+  "swiftmap.dimension.overworld": "Overworld",
+  "swiftmap.dimension.the_nether": "The Nether",
+  "swiftmap.dimension.the_end": "The End",
+  "swiftmap.home": "Companion's home",
+  "swiftmap.season": "%s, day %s/%s",
+  "swiftmap.build": "Build from world",
+  "swiftmap.build.listing": "Looking for chunks…",
+  "swiftmap.build.stop": "Building %s%% (stop)",
+  "swiftmap.build.hint": "Draws what you explored before, read from the world's save files. Stop and press again to continue.",
+  "swiftmap.xaero": "Import from Xaero",
+  "swiftmap.xaero.done": "(%s added)",
+  "swiftmap.option.season": "Season",
+  "swiftmap.option.caves": "Cave map"
 }

@@ -47,6 +47,17 @@ public final class Region {
 		return changed;
 	}
 
+	// Chunk có ít nhất một cột đã vẽ.
+	boolean known(int chunkX, int chunkZ) {
+		int start = (chunkZ & 31) * 16 * SIZE + (chunkX & 31) * 16;
+		for (int i = 0; i < 256; i++) {
+			if (heights[start + (i >> 4) * SIZE + (i & 15)] != Short.MIN_VALUE) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// Màu đã đổ bóng theo độ cao khối phía bắc, dạng ABGR để đưa thẳng lên card đồ họa. north = vùng phía bắc (có thể null).
 	int shaded(int x, int z, Region north) {
 		int color = colors[z * SIZE + x];

@@ -60,6 +60,7 @@ public final class SwiftMapClient implements ClientModInitializer {
 		}
 		if (ticks % 40 == 0) {
 			WaystonesLink.refresh(minecraft);
+			CompanionLink.refresh(minecraft);
 		}
 		boolean nowDead = minecraft.player.isDeadOrDying();
 		if (nowDead && !dead && MapConfig.current.deathPoint) {

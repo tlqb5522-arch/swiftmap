@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 
 // Trụ dịch chuyển đã kích hoạt của mod Waystones. Gọi gián tiếp nên không có Waystones vẫn chạy.
 final class WaystonesLink {
-	record Stone(String name, BlockPos pos) {}
+	record Stone(String name, BlockPos pos, String dimension) {}
 
 	private static final String API = "net.blay09.mods.waystones.api.";
 	private static boolean usable = FabricLoader.getInstance().isModLoaded("waystones");
@@ -25,8 +25,14 @@ final class WaystonesLink {
 
 	private WaystonesLink() {}
 
-	static List<Stone> stones() {
-		return stones;
+	static List<Stone> stones(String dimension) {
+		List<Stone> there = new ArrayList<>();
+		for (Stone stone : stones) {
+			if (stone.dimension().equals(dimension)) {
+				there.add(stone);
+			}
+		}
+		return there;
 	}
 
 	static void refresh(Minecraft minecraft) {
@@ -45,12 +51,9 @@ final class WaystonesLink {
 				pos = stone.getMethod("getPos");
 				dimension = stone.getMethod("getDimension");
 			}
-			String here = MapSession.dimension();
 			List<Stone> found = new ArrayList<>();
 			for (Object stone : (Collection<?>) activated.invoke(null, minecraft.player)) {
-				if (((ResourceKey<?>) dimension.invoke(stone)).identifier().toString().equals(here)) {
-					found.add(new Stone(((Component) name.invoke(stone)).getString(), (BlockPos) pos.invoke(stone)));
-				}
+				found.add(new Stone(((Component) name.invoke(stone)).getString(), (BlockPos) pos.invoke(stone), ((ResourceKey<?>) dimension.invoke(stone)).identifier().toString()));
 			}
 			stones = found;
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError problem) {
