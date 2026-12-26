@@ -11,6 +11,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.LightLayer;
 
 // Sinh vật quanh mình. Danh sách lập lại mỗi 5 nhịp, vị trí thì lấy theo từng khung hình.
 final class Dots {
@@ -29,6 +30,10 @@ final class Dots {
 	// Rơi tận hang sâu dưới chân thì không chấm, vì không nhặt ngay được.
 	private static final double ITEM_HEIGHT = 24;
 	private static List<Dot> dots = List.of();
+
+	// Sinh vật cách quá chừng này theo chiều cao: ở mặt đất thì ẩn con nằm trong hang, ở hang thì ẩn con khác tầng.
+	private static final double BURIED = 8;
+	private static final double OTHER_FLOOR = 24;
 
 	private Dots() {}
 
@@ -50,7 +55,9 @@ final class Dots {
 				continue;
 			}
 			if (entity instanceof LivingEntity) {
-				living.add(entity);
+				if (entity instanceof Player || soulfellow(entity) || !outOfReach(entity, me)) {
+					living.add(entity);
+				}
 			} else if (config.items && entity instanceof ItemEntity && Math.abs(entity.getY() - me.getY()) <= ITEM_HEIGHT) {
 				dropped.add(entity);
 			}
@@ -73,7 +80,7 @@ final class Dots {
 			if (found.size() >= room) {
 				break;
 			}
-			if (BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals("soulfellow")) {
+			if (soulfellow(entity)) {
 				if (config.companions) {
 					found.add(new Dot(entity, 0xFFFFD24A, true));
 				}
@@ -90,5 +97,17 @@ final class Dots {
 			}
 		}
 		dots = found;
+	}
+
+	private static boolean soulfellow(Entity entity) {
+		return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals("soulfellow");
+	}
+
+	private static boolean outOfReach(Entity entity, Player me) {
+		double apart = Math.abs(entity.getY() - me.getY());
+		if (MapSession.onSurface()) {
+			return apart > BURIED && entity.level().getBrightness(LightLayer.SKY, entity.blockPosition().above()) == 0;
+		}
+		return apart > OTHER_FLOOR;
 	}
 }
