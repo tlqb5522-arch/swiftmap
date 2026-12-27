@@ -126,6 +126,7 @@ public final class MapSession {
 			worldFolder = null;
 			epoch = WORKER.open(null);
 			Waypoints.open(null);
+			Meteors.open(null);
 			CompanionLink.clear();
 			StructureMarks.leave();
 			return;
@@ -135,6 +136,7 @@ public final class MapSession {
 		if (!folder.equals(worldFolder)) {
 			worldFolder = folder;
 			Waypoints.open(folder);
+			Meteors.open(folder);
 		}
 		layer = !hasCeiling() ? SURFACE : minecraft.player == null ? 2 : Math.floorDiv(minecraft.player.getBlockY(), Layer.HEIGHT);
 		openMap();

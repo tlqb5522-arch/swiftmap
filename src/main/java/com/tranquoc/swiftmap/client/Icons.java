@@ -13,6 +13,7 @@ final class Icons {
 	static final Identifier DEATH = image("death");
 	static final Identifier WAYSTONE = image("waystone");
 	static final Identifier HOME = image("home");
+	static final Identifier METEOR = image("meteor");
 	static final Identifier ROUND_FRAME = image("frame_round");
 	static final Identifier SQUARE_FRAME = image("frame_square");
 
