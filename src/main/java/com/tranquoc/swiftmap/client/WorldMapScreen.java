@@ -303,6 +303,14 @@ final class WorldMapScreen extends McScreen {
 				label(graphics, Component.translatable("swiftmap.unseen_waystone"), x, y - 16);
 			}
 		}
+		for (Meteors.Crater crater : Meteors.in(dimension)) {
+			double x = screenX(crater.x + 0.5);
+			double y = screenY(crater.z + 0.5);
+			Icons.draw(graphics, Icons.METEOR, x, y, 14, 0, -1);
+			if (near(x, y, mouseX, mouseY)) {
+				label(graphics, Component.translatable("swiftmap.meteor"), x, y - 18);
+			}
+		}
 		for (Waypoints.Waypoint point : Waypoints.all()) {
 			if (point.shown && point.dimension.equals(dimension)) {
 				double x = screenX(point.x + 0.5);
@@ -403,9 +411,16 @@ final class WorldMapScreen extends McScreen {
 	}
 
 	private void openMenu(int x, int y) {
-		Structures.Found place = pointed;
-		int blockX = place != null ? place.x() : Mth.floor(worldX(x));
-		int blockZ = place != null ? place.z() : Mth.floor(worldZ(y));
+		Meteors.Crater crater = null;
+		for (Meteors.Crater one : Meteors.in(MapSession.viewDimension().identifier().toString())) {
+			if (near(screenX(one.x + 0.5), screenY(one.z + 0.5), x, y)) {
+				crater = one;
+			}
+		}
+		Meteors.Crater meteor = crater;
+		Structures.Found place = meteor != null ? null : pointed;
+		int blockX = meteor != null ? meteor.x : place != null ? place.x() : Mth.floor(worldX(x));
+		int blockZ = meteor != null ? meteor.z : place != null ? place.z() : Mth.floor(worldZ(y));
 		menuX = x;
 		menuY = y;
 		Waypoints.Waypoint picked = null;
@@ -437,9 +452,17 @@ final class WorldMapScreen extends McScreen {
 				point.dimension = MapSession.viewDimension().identifier().toString();
 				if (place != null) {
 					point.name = StructureMarks.look(place.id()).name().getString();
+				} else if (meteor != null) {
+					point.name = Component.translatable("swiftmap.meteor").getString();
 				}
 				minecraft.gui.setScreen(new WaypointEditScreen(this, point, true));
 			}));
+			if (meteor != null) {
+				item("swiftmap.meteor.remove", () -> {
+					Meteors.remove(meteor);
+					closeMenu();
+				});
+			}
 			if (teleport) {
 				item("swiftmap.teleport", () -> withHeight(blockX, blockZ, height -> teleport(blockX, height, blockZ)));
 			}

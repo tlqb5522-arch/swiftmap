@@ -92,6 +92,12 @@ final class Minimap {
 					(x, y) -> Icons.draw(graphics, Icons.WAYSTONE, cx + x, cy + y, 8, 0, Icons.UNSEEN));
 			nearest = false;
 		}
+		// Hố thiên thạch gần nhất cũng ghim ở mép.
+		Meteors.Crater closest = Meteors.nearest(dimension, here.x, here.z);
+		for (Meteors.Crater crater : Meteors.in(dimension)) {
+			mark(config, crater.x + 0.5 - here.x, crater.z + 0.5 - here.z, scale, cos, sin, edge, crater == closest,
+					(x, y) -> Icons.draw(graphics, Icons.METEOR, cx + x, cy + y, 10, 0, -1));
+		}
 		for (Waypoints.Waypoint point : Waypoints.all()) {
 			if (point.shown && point.dimension.equals(dimension)) {
 				mark(config, point.x + 0.5 - here.x, point.z + 0.5 - here.z, scale, cos, sin, edge, true, (x, y) -> Icons.draw(graphics, point, cx + x, cy + y, 9));

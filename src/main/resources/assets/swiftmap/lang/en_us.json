@@ -89,5 +89,8 @@
   "swiftmap.structure.ruin": "Ruins",
   "swiftmap.option.season_colors": "Season colors",
   "swiftmap.option.unseen_waystones": "Undiscovered waystones",
-  "swiftmap.unseen_waystone": "Undiscovered waystone"
+  "swiftmap.unseen_waystone": "Undiscovered waystone",
+  "swiftmap.option.meteors": "Meteorite craters",
+  "swiftmap.meteor": "Meteorite crater",
+  "swiftmap.meteor.remove": "Remove crater mark"
 }

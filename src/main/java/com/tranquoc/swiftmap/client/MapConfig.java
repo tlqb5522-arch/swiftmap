@@ -48,6 +48,8 @@ public final class MapConfig {
 	public boolean unseenWaystones = true;
 	// Công trình trên bản đồ lớn (chơi đơn): 0 tắt, 1 chỉ trên mặt đất, 2 cả dưới lòng đất.
 	public int structures = 2;
+	// Hố thiên thạch rơi (Soulfellow Extras báo sang).
+	public boolean meteors = true;
 	public boolean waypointsInWorld = true;
 	public boolean deathPoint = true;
 
