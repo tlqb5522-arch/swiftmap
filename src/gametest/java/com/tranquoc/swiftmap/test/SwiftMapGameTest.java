@@ -2,6 +2,8 @@ package com.tranquoc.swiftmap.test;
 
 import com.tranquoc.swiftmap.client.Waypoints;
 import com.tranquoc.swiftmap.client.XaeroPoints;
+import com.tranquoc.swiftmap.core.CaveNames;
+import com.tranquoc.swiftmap.core.MapChunk;
 import com.tranquoc.swiftmap.core.WorldMark;
 import com.tranquoc.swiftmap.core.Layer;
 import com.tranquoc.swiftmap.core.MapWorker;
@@ -105,6 +107,9 @@ public class SwiftMapGameTest {
 		int[] surface = waitFor(worker, epoch, cx, cz);
 		helper.assertTrue(surface[0] != cave[0] && surface[12] == surface[2], "Mặt đất phải là đá");
 		worker.close(5000);
+		MapChunk map = MapChunk.of(chunk);
+		helper.assertTrue(CaveNames.covered(map, corner.getX(), corner.getY() + 140, corner.getZ()), "Nền hang phải tính là dưới đất");
+		helper.assertTrue(!CaveNames.covered(map, corner.getX(), corner.getY() + 163, corner.getZ()), "Mặt đất thì không");
 		helper.assertTrue(Files.exists(folder.resolve("cave4").resolve("r." + (cx >> 5) + "." + (cz >> 5) + ".map")), "Chưa lưu tầng hang");
 		helper.succeed();
 	}
