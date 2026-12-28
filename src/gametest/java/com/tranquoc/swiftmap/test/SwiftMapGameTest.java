@@ -2,6 +2,7 @@ package com.tranquoc.swiftmap.test;
 
 import com.tranquoc.swiftmap.client.Waypoints;
 import com.tranquoc.swiftmap.client.XaeroPoints;
+import com.tranquoc.swiftmap.core.WorldMark;
 import com.tranquoc.swiftmap.core.Layer;
 import com.tranquoc.swiftmap.core.MapWorker;
 import com.tranquoc.swiftmap.core.SeasonColors;
@@ -215,6 +216,33 @@ public class SwiftMapGameTest {
 			worker.season(SeasonColors.NONE);
 			worker.close(5000);
 		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void newWorldWithTheSameName(GameTestHelper helper) throws Exception {
+		Path game = Files.createTempDirectory("swiftmap");
+		Path map = Files.createDirectories(game.resolve("swiftmap/local_New World"));
+		Path points = map.resolve("waypoints.json");
+		Path old = game.resolve("swiftmap/old/local_New World/waypoints.json");
+		Files.writeString(points, "1");
+		// Thế giới có từ trước khi có mã: nhận luôn bản đồ đang có.
+		Path world = Files.createDirectories(game.resolve("saves/1"));
+		helper.assertFalse(WorldMark.claim(world, map, 90000), "Bản đồ của thế giới cũ không được mất");
+		helper.assertFalse(WorldMark.claim(world, map, 90100), "Vào lại vẫn là thế giới đó");
+		helper.assertTrue(Files.exists(points), "Mất điểm đánh dấu");
+		// Tạo thế giới mới trùng tên.
+		Path second = Files.createDirectories(game.resolve("saves/2"));
+		helper.assertTrue(WorldMark.claim(second, map, 3), "Thế giới mới phải có bản đồ mới");
+		helper.assertFalse(Files.exists(points), "Còn điểm của thế giới trước");
+		helper.assertTrue(Files.readString(old).equals("1"), "Bản đồ cũ phải được cất đi");
+		Files.writeString(points, "2");
+		helper.assertFalse(WorldMark.claim(second, map, 10), "Vào lại ngay vẫn là thế giới đó");
+		// Mang thế giới đầu về lại: mã khác nhau.
+		helper.assertTrue(WorldMark.claim(world, map, 90200), "Mã khác thì là thế giới khác");
+		helper.assertTrue(Files.readString(old).equals("2") && !Files.exists(points), "Chỉ giữ bản cất gần nhất");
+		// Chưa từng có bản đồ.
+		helper.assertFalse(WorldMark.claim(Files.createDirectories(game.resolve("saves/3")), game.resolve("swiftmap/local_3"), 0), "Không có gì để cất");
 		helper.succeed();
 	}
 

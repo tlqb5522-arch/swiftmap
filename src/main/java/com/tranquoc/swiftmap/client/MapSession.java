@@ -3,6 +3,7 @@ package com.tranquoc.swiftmap.client;
 import com.tranquoc.swiftmap.core.ChunkScanner;
 import com.tranquoc.swiftmap.core.Layer;
 import com.tranquoc.swiftmap.core.MapWorker;
+import com.tranquoc.swiftmap.core.WorldMark;
 import com.tranquoc.swiftmap.core.WorldFiles;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -135,6 +136,10 @@ public final class MapSession {
 		Path folder = minecraft.gameDirectory.toPath().resolve("swiftmap").resolve(worldName(minecraft));
 		if (!folder.equals(worldFolder)) {
 			worldFolder = folder;
+			var server = minecraft.getSingleplayerServer();
+			if (server != null) {
+				WorldMark.claim(server.getWorldPath(LevelResource.ROOT), folder, server.overworld().getGameTime()); // đồng hồ ở máy chơi lúc mới vào còn là 0
+			}
 			Waypoints.open(folder);
 			Meteors.open(folder);
 		}
