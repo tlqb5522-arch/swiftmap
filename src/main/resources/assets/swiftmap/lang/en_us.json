@@ -51,7 +51,7 @@
   "swiftmap.cave": "Caves",
   "swiftmap.cave.deep": "Deep caves",
   "swiftmap.height": "Y %s",
-  "swiftmap.layer": "Layer Y %s–%s",
+  "swiftmap.layer": "Y %s … %s",
   "swiftmap.dimension.overworld": "Overworld",
   "swiftmap.dimension.the_nether": "The Nether",
   "swiftmap.dimension.the_end": "The End",

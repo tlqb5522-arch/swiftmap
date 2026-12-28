@@ -51,7 +51,7 @@
   "swiftmap.cave": "Hang động",
   "swiftmap.cave.deep": "Hang sâu",
   "swiftmap.height": "Y %s",
-  "swiftmap.layer": "Tầng Y %s–%s",
+  "swiftmap.layer": "Y %s … %s",
   "swiftmap.dimension.overworld": "Overworld",
   "swiftmap.dimension.the_nether": "Nether",
   "swiftmap.dimension.the_end": "The End",
