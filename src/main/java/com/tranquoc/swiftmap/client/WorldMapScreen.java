@@ -207,16 +207,13 @@ final class WorldMapScreen extends McScreen {
 		return children().stream().anyMatch(widget -> widget.isMouseOver(mouseX, mouseY));
 	}
 
-	// Bảng nhỏ cạnh con trỏ: tên công trình đang trỏ và tên quần xã.
+	// Bảng nhỏ cạnh con trỏ: tên công trình đang trỏ, tên quần xã hoặc tên hang, và Y nếu đang xem một tầng.
 	private void hint(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int blockX, int blockZ) {
-		List<Component> lines = new ArrayList<>(2);
+		List<Component> lines = new ArrayList<>(3);
 		if (pointed != null) {
 			lines.add(StructureMarks.look(pointed.id()).name());
 		}
-		Component biome = Biomes.at(MapSession.viewDimension(), blockX, blockZ);
-		if (biome != null) {
-			lines.add(biome);
-		}
+		lines.addAll(Biomes.at(MapSession.viewDimension(), blockX, blockZ));
 		if (lines.isEmpty()) {
 			return;
 		}
