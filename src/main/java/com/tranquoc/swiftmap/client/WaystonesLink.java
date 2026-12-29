@@ -35,7 +35,8 @@ final class WaystonesLink {
 	private static Method valid;
 	private static Object waystoneKind;
 	private static List<Stone> stones = List.of();
-	private static volatile List<Stone> unseen = List.of();
+	private static List<Stone> unseen = List.of();
+	private static volatile List<Stone> asked = List.of(); // máy chủ trong game trả lời, chưa bỏ trụ đã lấy đi
 
 	private WaystonesLink() {}
 
@@ -58,11 +59,18 @@ final class WaystonesLink {
 		return there;
 	}
 
+	// Rời thế giới: trụ của thế giới cũ không được đem đi dò ở thế giới mới.
+	static void clear() {
+		stones = List.of();
+		unseen = List.of();
+		asked = List.of();
+	}
+
 	static void refresh(Minecraft minecraft) {
 		if (!usable) {
 			return;
 		}
-		if (!MapConfig.current.waystones || minecraft.player == null) {
+		if (!MapConfig.current.waystones || minecraft.player == null || minecraft.level == null) {
 			stones = List.of();
 			unseen = List.of();
 			return;
@@ -84,18 +92,21 @@ final class WaystonesLink {
 			for (Object stone : (Collection<?>) activated.invoke(null, minecraft.player)) {
 				found.add(read(stone));
 			}
-			stones = found;
+			stones = TakenStones.standing(minecraft.level, found);
 			// Máy chơi không được báo về trụ chưa kích hoạt; chơi đơn thì hỏi thẳng máy chủ trong game, ở đúng luồng của nó.
 			IntegratedServer server = minecraft.getSingleplayerServer();
 			if (server == null || !MapConfig.current.unseenWaystones) {
+				asked = List.of();
 				unseen = List.of();
 			} else {
+				unseen = TakenStones.standing(minecraft.level, asked);
 				UUID me = minecraft.player.getUUID();
 				server.execute(() -> readUnseen(server, me));
 			}
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError problem) {
 			usable = false;
 			stones = List.of();
+			unseen = List.of();
 			SwiftMapClient.LOGGER.warn("Waystones cannot be shown on the map", problem);
 		}
 	}
@@ -119,10 +130,10 @@ final class WaystonesLink {
 				}
 			}
 			found.sort(Comparator.comparingDouble(stone -> distance(player, stone.pos())));
-			unseen = List.copyOf(found);
+			asked = List.copyOf(found);
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError problem) {
 			usable = false;
-			unseen = List.of();
+			asked = List.of();
 			SwiftMapClient.LOGGER.warn("Waystones cannot be shown on the map", problem);
 		}
 	}
