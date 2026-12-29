@@ -128,7 +128,9 @@ public final class MapSession {
 			epoch = WORKER.open(null);
 			Waypoints.open(null);
 			Meteors.open(null);
+			TakenStones.open(null);
 			CompanionLink.clear();
+			WaystonesLink.clear();
 			StructureMarks.leave();
 			return;
 		}
@@ -142,6 +144,7 @@ public final class MapSession {
 			}
 			Waypoints.open(folder);
 			Meteors.open(folder);
+			TakenStones.open(folder);
 		}
 		layer = !hasCeiling() ? SURFACE : minecraft.player == null ? 2 : Math.floorDiv(minecraft.player.getBlockY(), Layer.HEIGHT);
 		openMap();
