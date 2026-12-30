@@ -66,6 +66,10 @@ final class WorldMapScreen extends McScreen {
 		button(x + (width + 2) * 3, width, Component.translatable("swiftmap.waypoints"), () -> minecraft.gui.setScreen(new WaypointListScreen(this)));
 		button(x + (width + 2) * 4, width, Component.translatable("swiftmap.settings"), () -> minecraft.gui.setScreen(new MapConfigScreen(this)));
 		button(x + (width + 2) * 5, width, CommonComponents.GUI_DONE, this::onClose);
+		if (CubeScreen.allowed()) {
+			addRenderableWidget(Button.builder(Component.translatable("swiftmap.cube"), pressed -> openCube(Mth.floor(centerX), Mth.floor(centerZ)))
+					.bounds(4, 3, 70, 18).tooltip(Tooltip.create(Component.translatable("swiftmap.cube.hint"))).build());
+		}
 		build = null;
 		if (MapSession.canBuild()) {
 			build = addRenderableWidget(Button.builder(Component.empty(), pressed -> {
@@ -103,6 +107,18 @@ final class WorldMapScreen extends McScreen {
 			}
 		}
 		building = progress != null;
+	}
+
+	// Xem 3D quanh một chỗ; quay lại thì bản đồ phẳng đứng đúng chỗ vừa xem.
+	private void openCube(int x, int z) {
+		ResourceKey<Level> dimension = MapSession.viewDimension();
+		int layer = MapSession.viewLayer();
+		minecraft.gui.setScreen(new CubeScreen(dimension, layer, x, z, (toX, toZ) -> {
+			centerX = toX;
+			centerZ = toZ;
+			MapSession.show(dimension, layer);
+			minecraft.gui.setScreen(this);
+		}));
 	}
 
 	private int refresh;
@@ -454,6 +470,9 @@ final class WorldMapScreen extends McScreen {
 				}
 				minecraft.gui.setScreen(new WaypointEditScreen(this, point, true));
 			}));
+			if (CubeScreen.allowed()) {
+				item("swiftmap.cube.here", () -> openCube(blockX, blockZ));
+			}
 			if (meteor != null) {
 				item("swiftmap.meteor.remove", () -> {
 					Meteors.remove(meteor);

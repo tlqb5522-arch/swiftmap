@@ -9,6 +9,10 @@ import com.tranquoc.swiftmap.core.Layer;
 import com.tranquoc.swiftmap.core.MapWorker;
 import com.tranquoc.swiftmap.core.SeasonColors;
 import com.tranquoc.swiftmap.core.WorldFiles;
+import com.tranquoc.swiftmap.core.cube.CubeColumn;
+import com.tranquoc.swiftmap.core.cube.CubeKind;
+import com.tranquoc.swiftmap.core.cube.CubeView;
+import com.tranquoc.swiftmap.core.cube.CubeVolume;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -17,7 +21,9 @@ import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 public class SwiftMapGameTest {
@@ -265,5 +271,51 @@ public class SwiftMapGameTest {
 			Thread.sleep(20);
 		}
 		throw new IllegalStateException("Không nhận được ảnh chunk");
+	}
+
+	// Chế độ 3D: nhìn thẳng xuống, lát cắt ở đâu thì thấy khối ở đó, kể cả quặng nằm kín trong đá; hang thì thấy đáy.
+	@GameTest
+	public void slicesSolidStone(GameTestHelper helper) {
+		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(BlockPos.ZERO));
+		BlockPos corner = chunk.getPos().getWorldPosition();
+		for (BlockPos pos : BlockPos.betweenClosed(corner.offset(0, 200, 0), corner.offset(15, 220, 15))) {
+			helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+		}
+		helper.getLevel().setBlockAndUpdate(corner.offset(8, 210, 8), Blocks.DIAMOND_ORE.defaultBlockState());
+		for (int y = 204; y < 209; y++) {
+			helper.getLevel().setBlockAndUpdate(corner.offset(3, y, 3), Blocks.AIR.defaultBlockState());
+		}
+		int minY = helper.getLevel().getMinY();
+		int height = helper.getLevel().getHeight();
+		CubeVolume volume = new CubeVolume(minY, height, chunk.getPos().x() - 1, chunk.getPos().z() - 1, 3, false);
+		Map<BlockState, CubeKind> kinds = new HashMap<>();
+		volume.put(chunk.getPos().x(), chunk.getPos().z(), CubeColumn.of(MapChunk.of(chunk), minY, height,
+				state -> state.isAir() ? null : kinds.computeIfAbsent(state, one -> new CubeKind(one, false, null, CubeKind.plain(0x808080), 0, 0, 0, false, false))));
+		helper.assertTrue(volume.top() == 220, "Khối cao nhất sai: " + volume.top());
+		helper.assertTrue(volume.ground(corner.getX() + 3, corner.getZ() + 3) == 220, "Mặt đất sai");
+		check(helper, volume, corner, 8, 8, Integer.MAX_VALUE, 220, Blocks.STONE);
+		check(helper, volume, corner, 8, 8, 211, 211, Blocks.STONE);
+		check(helper, volume, corner, 8, 8, 210, 210, Blocks.DIAMOND_ORE);
+		check(helper, volume, corner, 8, 8, 209, 209, Blocks.STONE);
+		check(helper, volume, corner, 3, 3, 209, 209, Blocks.STONE);
+		check(helper, volume, corner, 3, 3, 208, 203, Blocks.STONE);
+		helper.assertTrue(volume.room(corner.getX() + 3, 202, corner.getZ() + 3).getY() == 204, "Phải dịch chuyển vào hang chứ không kẹt trong đá");
+		helper.assertTrue(volume.room(corner.getX() + 8, 211, corner.getZ() + 8).getY() == 221, "Không có hang thì lên mặt đất");
+		// Nhìn ngang từ phía nam: mặt bên của khu vực cũng là một lát cắt.
+		CubeView side = new CubeView(volume, Integer.MAX_VALUE, false, corner.getX() + 5.5, 212.5, corner.getZ() + 8, 0, 0, 40);
+		CubeView.Hit wall = side.pick(100, 100, 200, 200);
+		helper.assertTrue(wall != null && wall.z() == corner.getZ() + 15 && wall.x() == corner.getX() + 5 && wall.y() == 212, "Mặt bên sai: " + wall);
+		double[] at = side.project(corner.getX() + 5.5, 212.5, corner.getZ() + 8, 200, 200);
+		helper.assertTrue(at != null && Math.abs(at[0] - 100) < 0.01 && Math.abs(at[1] - 100) < 0.01, "Chiếu điểm lên màn hình sai");
+		for (BlockPos pos : BlockPos.betweenClosed(corner.offset(0, 200, 0), corner.offset(15, 220, 15))) {
+			helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+		}
+		helper.succeed();
+	}
+
+	private static void check(GameTestHelper helper, CubeVolume volume, BlockPos corner, int x, int z, int cut, int y, Block block) {
+		CubeView.Hit hit = new CubeView(volume, cut, false, corner.getX() + x + 0.5, 200, corner.getZ() + z + 0.5, 0, Math.toRadians(90), 100).pick(100, 100, 200, 200);
+		helper.assertTrue(hit != null && hit.x() == corner.getX() + x && hit.z() == corner.getZ() + z && hit.y() == y && hit.kind().state.is(block),
+				"Cắt ở " + cut + " phải thấy " + block + " ở Y " + y + ", lại ra " + hit);
 	}
 }

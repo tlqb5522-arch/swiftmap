@@ -26,7 +26,11 @@ final class GpuMap implements AutoCloseable {
 	private final GpuTextureView view;
 
 	GpuMap(String name) {
-		texture = RenderSystem.getDevice().createTexture(name, GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM, SIZE, SIZE, 1, 1);
+		this(name, SIZE, SIZE);
+	}
+
+	GpuMap(String name, int width, int height) {
+		texture = RenderSystem.getDevice().createTexture(name, GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM, width, height, 1, 1);
 		view = RenderSystem.getDevice().createTextureView(texture);
 	}
 
@@ -37,7 +41,19 @@ final class GpuMap implements AutoCloseable {
 		RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture, BUFFER, 0, 0, x, y, width, height);
 	}
 
-	// Như trên, nhưng điểm trống thì tô màu nền thay vì để trong suốt.
+	// Ghi một ảnh lớn từ góc trên bên trái, chia thành từng dải cho vừa bộ đệm.
+	void write(int[] pixels, int width, int height) {
+		int rows = SIZE * SIZE / width;
+		for (int y = 0; y < height; y += rows) {
+			int count = Math.min(rows, height - y);
+			BUFFER.clear();
+			BUFFER.asIntBuffer().put(pixels, y * width, width * count);
+			BUFFER.limit(width * count * 4);
+			RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture, BUFFER, 0, 0, 0, y, width, count);
+		}
+	}
+
+	// Như write đầu tiên, nhưng điểm trống thì tô màu nền thay vì để trong suốt.
 	void writeOpaque(int[] pixels, int x, int y, int width, int height) {
 		int[] filled = new int[width * height];
 		for (int i = 0; i < filled.length; i++) {

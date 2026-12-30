@@ -18,14 +18,14 @@ public final class SeasonColors {
 	static final int KNOWN = 0x80;
 	// Mùa Đông có tuyết phủ.
 	static final int COLD = 0x10;
-	static final int PLAIN = 0;
-	static final int GRASS = 1;
-	static final int DAPPLED_GRASS = 2;
-	static final int BROADLEAF = 3;
-	static final int BIRCH = 4;
-	static final int SPRUCE = 5;
-	static final int WARM = 6;
-	static final int MANGROVE = 7;
+	public static final int PLAIN = 0;
+	public static final int GRASS = 1;
+	public static final int DAPPLED_GRASS = 2;
+	public static final int BROADLEAF = 3;
+	public static final int BIRCH = 4;
+	public static final int SPRUCE = 5;
+	public static final int WARM = 6;
+	public static final int MANGROVE = 7;
 	// Mặt nước chỉ đóng băng vào mùa Đông.
 	static final int FROZEN = 8;
 
@@ -39,7 +39,7 @@ public final class SeasonColors {
 
 	private SeasonColors() {}
 
-	static int leafKind(Block block) {
+	public static int leafKind(Block block) {
 		return block == Blocks.OAK_LEAVES || block == Blocks.DARK_OAK_LEAVES ? BROADLEAF : block == Blocks.BIRCH_LEAVES ? BIRCH : block == Blocks.SPRUCE_LEAVES ? SPRUCE
 				: block == Blocks.JUNGLE_LEAVES || block == Blocks.ACACIA_LEAVES ? WARM : block == Blocks.MANGROVE_LEAVES ? MANGROVE : PLAIN;
 	}
@@ -50,7 +50,7 @@ public final class SeasonColors {
 	}
 
 	// Mùa Đông (trừ 0,75) thì có tuyết. Xét ở mực nước biển như SeasonTint.
-	static boolean coldInWinter(Biome biome) {
+	public static boolean coldInWinter(Biome biome) {
 		return biome.hasPrecipitation() && biome.getBaseTemperature() - 0.75f < 0.15f;
 	}
 
@@ -89,6 +89,16 @@ public final class SeasonColors {
 			default -> snow ? mix(stored, target(grass ? 0xFFFFFF : 0xF0F4F4, SNOW_LIGHT), grass ? 0.85f : 0.7f)
 					: kind == SPRUCE ? stored : mix(stored, target(0x8A8C72, light), 0.35f);
 		};
+	}
+
+	// Màu cỏ, lá của quần xã đổi theo mùa đang tô, để nhân với ảnh của khối (dùng cho chế độ 3D).
+	public static int tint(int rgb, int kind, boolean cold, int x, int y, int z) {
+		int season = current;
+		if (season == NONE || kind == PLAIN) {
+			return rgb;
+		}
+		float light = kind == GRASS || kind == DAPPLED_GRASS ? GRASS_LIGHT : LEAF_LIGHT;
+		return ChunkScanner.shade(paint(tag(ChunkScanner.shade(rgb, light), kind, cold), x, y, z, season), 1 / light);
 	}
 
 	private static int target(int rgb, float light) {

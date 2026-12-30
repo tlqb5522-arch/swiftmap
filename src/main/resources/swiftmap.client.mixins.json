@@ -3,7 +3,8 @@
 	"package": "com.tranquoc.swiftmap.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ClientLevelMixin"
+		"ClientLevelMixin",
+		"SpriteContentsAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1
