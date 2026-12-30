@@ -15,6 +15,7 @@ public final class MapConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	public static final int[] RADII = {32, 48, 64, 96, 128, 192, 224};
 	public static final int[] SIZES = {48, 56, 64, 72, 80, 88, 104, 120, 144, 168};
+	public static final int[] CUBE_RADII = {6, 8, 10, 12, 16};
 	private static final int VERSION = 2;
 
 	public static MapConfig current = new MapConfig();
@@ -52,6 +53,9 @@ public final class MapConfig {
 	public boolean meteors = true;
 	public boolean waypointsInWorld = true;
 	public boolean deathPoint = true;
+	// Chế độ 3D: số chunk nhìn được từ tâm ra mép, và có làm nổi quặng không.
+	public int cubeRadius = 10;
+	public boolean cubeOres = false;
 
 	private static Path file() {
 		return FabricLoader.getInstance().getConfigDir().resolve("swiftmap.json");

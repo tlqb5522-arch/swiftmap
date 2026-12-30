@@ -74,6 +74,11 @@ final class SavedChunk implements MapChunk, BlockGetter {
 	}
 
 	@Override
+	public @Nullable LevelChunkSection section(int index) {
+		return index < 0 || index >= sections.length ? null : sections[index];
+	}
+
+	@Override
 	public BlockState getBlockState(BlockPos pos) {
 		int index = (pos.getY() - minY) >> 4;
 		LevelChunkSection section = index < 0 || index >= sections.length ? null : sections[index];

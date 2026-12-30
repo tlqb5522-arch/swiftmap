@@ -4,7 +4,9 @@ import com.tranquoc.swiftmap.core.mc.McChunk;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
+import org.jspecify.annotations.Nullable;
 
 // Thứ bộ quét cần biết về một chunk, dù nó đang ở trong game hay vừa đọc từ đĩa.
 public interface MapChunk {
@@ -18,6 +20,9 @@ public interface MapChunk {
 	int surface(int x, int z);
 
 	Biome biome(int x, int y, int z);
+
+	// Đoạn 16 khối thứ index đếm từ đáy thế giới; null = trống.
+	@Nullable LevelChunkSection section(int index);
 
 	static MapChunk of(LevelChunk chunk) {
 		return new Live(chunk);
@@ -47,6 +52,11 @@ public interface MapChunk {
 		@Override
 		public Biome biome(int x, int y, int z) {
 			return McChunk.biome(chunk, x, y, z);
+		}
+
+		@Override
+		public @Nullable LevelChunkSection section(int index) {
+			return index < 0 || index >= chunk.getSectionsCount() ? null : chunk.getSection(index);
 		}
 	}
 }
