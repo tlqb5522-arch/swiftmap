@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -41,7 +42,6 @@ final class TreasureMaps {
 		}
 	}
 
-	private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
 	// Tới gần chừng này là coi như đã tới. Kho báu chôn nằm đúng dưới dấu X nên phải đứng ngay đó.
 	private static final int REACHED = 24;
 	private static final int REACHED_BURIED = 2;
@@ -84,12 +84,19 @@ final class TreasureMaps {
 				.min(Comparator.comparing((Target target) -> !target.held()).thenComparing(target -> target.map() != followed).thenComparingDouble(target -> target.distance(x, z))).orElse(null);
 	}
 
-	// "↗ 215 m · -1032, -104": mũi tên theo hướng đang nhìn, ↑ là thẳng trước mặt.
-	static Component line(Target target, double x, double z, float yaw) {
-		double way = Math.toDegrees(Math.atan2(-(target.x() + 0.5 - x), target.z() + 0.5 - z));
-		int arrow = Math.floorMod(Math.round(Mth.wrapDegrees((float) way - yaw) / 45), 8);
-		double distance = target.distance(x, z);
-		return Component.literal((distance < 2 ? "✕ " : ARROWS[arrow] + " ") + (int) distance + " m · " + target.x() + ", " + target.z()).withColor(0xFFD24A);
+	// "215 m · -1032, -104", chừa chỗ đầu dòng cho mũi tên.
+	static Component line(Target target, double x, double z) {
+		return Component.literal("   " + (int) target.distance(x, z) + " m · " + target.x() + ", " + target.z()).withColor(0xFFD24A);
+	}
+
+	// Mũi tên theo hướng đang nhìn, chỉ lên là thẳng trước mặt. Đứng ngay trên đích thì thành dấu X.
+	static void arrow(GuiGraphicsExtractor graphics, Target target, double x, double z, float yaw, double atX, double atY) {
+		if (target.distance(x, z) < REACHED_BURIED) {
+			Icons.draw(graphics, Icons.TARGET, atX, atY, 8, 0, -1);
+			return;
+		}
+		double way = Math.atan2(-(target.x() + 0.5 - x), target.z() + 0.5 - z);
+		Icons.draw(graphics, Icons.HIGHER, atX, atY, 8, way - Math.toRadians(yaw), -1);
 	}
 
 	static void refresh(Minecraft minecraft) {
