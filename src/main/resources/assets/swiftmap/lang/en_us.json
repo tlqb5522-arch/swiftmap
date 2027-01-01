@@ -104,6 +104,7 @@
   "swiftmap.option.season_colors": "Season colors",
   "swiftmap.option.unseen_waystones": "Undiscovered waystones",
   "swiftmap.unseen_waystone": "Undiscovered waystone",
+  "swiftmap.option.treasure_maps": "Treasure map targets",
   "swiftmap.option.carts": "Mineshaft chest minecarts",
   "swiftmap.cart": "Minecart with Chest · Y %s",
   "swiftmap.option.meteors": "Meteorite craters",

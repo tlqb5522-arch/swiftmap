@@ -51,6 +51,8 @@ public final class MapConfig {
 	public int structures = 2;
 	// Hố thiên thạch rơi (Soulfellow Extras báo sang).
 	public boolean meteors = true;
+	// Đích của bản đồ kho báu, bản đồ khám phá trong túi.
+	public boolean treasureMaps = true;
 	// Xe mỏ có rương chưa mở, khi đã tới khu mỏ bỏ hoang.
 	public boolean carts = true;
 	public boolean waypointsInWorld = true;

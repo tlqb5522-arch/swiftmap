@@ -45,6 +45,7 @@ final class MapConfigScreen extends McScreen {
 		toggle("unseen_waystones", () -> config.unseenWaystones, on -> config.unseenWaystones = on);
 		toggle("meteors", () -> config.meteors, on -> config.meteors = on);
 		choice("structures", () -> Component.translatable("swiftmap.structures." + config.structures), () -> config.structures = (config.structures + 1) % 3);
+		toggle("treasure_maps", () -> config.treasureMaps, on -> config.treasureMaps = on);
 		toggle("carts", () -> config.carts, on -> config.carts = on);
 		toggle("in_world", () -> config.waypointsInWorld, on -> config.waypointsInWorld = on);
 		toggle("death", () -> config.deathPoint, on -> config.deathPoint = on);
@@ -57,7 +58,7 @@ final class MapConfigScreen extends McScreen {
 
 	private void choice(String key, Supplier<Component> value, Runnable change) {
 		int column = Math.min(180, width / 2 - 6);
-		int step = Math.min(24, (height - 58) / 12);
+		int step = Math.min(24, (height - 58) / 13);
 		int x = width / 2 + (count % 2 == 0 ? -column - 2 : 2);
 		int y = 26 + count / 2 * step;
 		count++;

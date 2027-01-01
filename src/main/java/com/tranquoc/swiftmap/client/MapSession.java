@@ -129,6 +129,7 @@ public final class MapSession {
 			Waypoints.open(null);
 			Meteors.open(null);
 			TakenStones.open(null);
+			TreasureMaps.open(null);
 			CompanionLink.clear();
 			Carts.clear();
 			WaystonesLink.clear();
@@ -146,6 +147,7 @@ public final class MapSession {
 			Waypoints.open(folder);
 			Meteors.open(folder);
 			TakenStones.open(folder);
+			TreasureMaps.open(folder);
 		}
 		layer = !hasCeiling() ? SURFACE : minecraft.player == null ? 2 : Math.floorDiv(minecraft.player.getBlockY(), Layer.HEIGHT);
 		openMap();

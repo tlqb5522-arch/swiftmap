@@ -226,7 +226,9 @@ final class WorldMapScreen extends McScreen {
 	// Bảng nhỏ cạnh con trỏ: tên xe mỏ hoặc công trình đang trỏ, tên quần xã hoặc tên hang, và Y nếu đang xem một tầng.
 	private void hint(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int blockX, int blockZ) {
 		List<Component> lines = new ArrayList<>(3);
-		if (pointedCart != null) {
+		if (pointedTarget != null) {
+			lines.add(pointedTarget.name());
+		} else if (pointedCart != null) {
 			lines.add(Component.translatable("swiftmap.cart", pointedCart.pos().getY()));
 		} else if (pointed != null) {
 			lines.add(StructureMarks.look(pointed.id()).name());
@@ -242,12 +244,13 @@ final class WorldMapScreen extends McScreen {
 		graphics.nextStratum();
 		graphics.fill(x, y, x + wide, y + tall, 0xD0101418);
 		for (int i = 0; i < lines.size(); i++) {
-			graphics.text(font, lines.get(i), x + 3, y + 2 + i * 10, (pointedCart != null || pointed != null) && i == 0 ? 0xFFFFD24A : 0xFFFFFFFF);
+			graphics.text(font, lines.get(i), x + 3, y + 2 + i * 10, (pointedTarget != null || pointedCart != null || pointed != null) && i == 0 ? 0xFFFFD24A : 0xFFFFFFFF);
 		}
 	}
 
 	private Structures.@Nullable Found pointed;
 	private Carts.@Nullable Cart pointedCart;
+	private TreasureMaps.@Nullable Target pointedTarget;
 
 	// Thu nhỏ thì bớt công trình vụn trước, và bỏ cái nằm chồng lên cái đã vẽ.
 	private void structures(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -325,6 +328,15 @@ final class WorldMapScreen extends McScreen {
 			Icons.draw(graphics, Icons.METEOR, x, y, 14, 0, -1);
 			if (near(x, y, mouseX, mouseY)) {
 				label(graphics, Component.translatable("swiftmap.meteor"), x, y - 18);
+			}
+		}
+		pointedTarget = null;
+		for (TreasureMaps.Target target : TreasureMaps.in(dimension)) {
+			double x = screenX(target.x() + 0.5);
+			double y = screenY(target.z() + 0.5);
+			Icons.draw(graphics, Icons.TARGET, x, y, 13, 0, -1);
+			if (near(x, y, mouseX, mouseY)) {
+				pointedTarget = target;
 			}
 		}
 		pointedCart = null;
@@ -443,13 +455,15 @@ final class WorldMapScreen extends McScreen {
 				crater = one;
 			}
 		}
+		TreasureMaps.Target target = TreasureMaps.in(MapSession.viewDimension().identifier().toString()).stream()
+				.filter(one -> near(screenX(one.x() + 0.5), screenY(one.z() + 0.5), x, y)).findFirst().orElse(null);
 		Vec3 me = minecraft.player.position();
 		Carts.Cart cart = Carts.in(MapSession.viewDimension().identifier().toString(), me.x, me.y, me.z).stream()
-				.filter(one -> near(screenX(one.pos().getX() + 0.5), screenY(one.pos().getZ() + 0.5), x, y)).findFirst().orElse(null);
-		Meteors.Crater meteor = cart != null ? null : crater;
-		Structures.Found place = cart != null || meteor != null ? null : pointed;
-		int blockX = cart != null ? cart.pos().getX() : meteor != null ? meteor.x : place != null ? place.x() : Mth.floor(worldX(x));
-		int blockZ = cart != null ? cart.pos().getZ() : meteor != null ? meteor.z : place != null ? place.z() : Mth.floor(worldZ(y));
+				.filter(one -> target == null && near(screenX(one.pos().getX() + 0.5), screenY(one.pos().getZ() + 0.5), x, y)).findFirst().orElse(null);
+		Meteors.Crater meteor = target != null || cart != null ? null : crater;
+		Structures.Found place = target != null || cart != null || meteor != null ? null : pointed;
+		int blockX = target != null ? target.x() : cart != null ? cart.pos().getX() : meteor != null ? meteor.x : place != null ? place.x() : Mth.floor(worldX(x));
+		int blockZ = target != null ? target.z() : cart != null ? cart.pos().getZ() : meteor != null ? meteor.z : place != null ? place.z() : Mth.floor(worldZ(y));
 		menuX = x;
 		menuY = y;
 		Waypoints.Waypoint picked = null;
@@ -479,7 +493,9 @@ final class WorldMapScreen extends McScreen {
 			item("swiftmap.new_here", () -> withHeight(cart, blockX, blockZ, height -> {
 				Waypoints.Waypoint point = SwiftMapClient.newWaypoint(blockX, height, blockZ);
 				point.dimension = MapSession.viewDimension().identifier().toString();
-				if (place != null) {
+				if (target != null) {
+					point.name = target.name().getString();
+				} else if (place != null) {
 					point.name = StructureMarks.look(place.id()).name().getString();
 				} else if (cart != null) {
 					point.name = Component.translatable("entity.minecraft.chest_minecart").getString();

@@ -108,6 +108,11 @@ final class Minimap {
 			mark(config, cart.pos().getX() + 0.5 - here.x, cart.pos().getZ() + 0.5 - here.z, scale, cos, sin, edge, first, (x, y) -> Icons.cart(graphics, cx + x, cy + y, 9, above));
 			first = false;
 		}
+		// Đích bản đồ kho báu: tấm đang đi theo thì ghim ở mép.
+		TreasureMaps.Target following = TreasureMaps.followed(dimension, here.x, here.z);
+		for (TreasureMaps.Target target : TreasureMaps.in(dimension)) {
+			mark(config, target.x() + 0.5 - here.x, target.z() + 0.5 - here.z, scale, cos, sin, edge, target == following, (x, y) -> Icons.draw(graphics, Icons.TARGET, cx + x, cy + y, 9, 0, -1));
+		}
 		for (Waypoints.Waypoint point : Waypoints.all()) {
 			if (point.shown && point.dimension.equals(dimension)) {
 				mark(config, point.x + 0.5 - here.x, point.z + 0.5 - here.z, scale, cos, sin, edge, true, (x, y) -> Icons.draw(graphics, point, cx + x, cy + y, 9));
@@ -205,10 +210,14 @@ final class Minimap {
 	}
 
 	private static List<Component> lines(Minecraft minecraft, MapConfig config, LocalPlayer player) {
-		List<Component> lines = new ArrayList<>(3);
+		List<Component> lines = new ArrayList<>(4);
 		BlockPos pos = player.blockPosition();
 		if (config.coordinates) {
 			lines.add(Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
+		}
+		TreasureMaps.Target target = TreasureMaps.followed(MapSession.dimension(), player.getX(), player.getZ());
+		if (target != null) {
+			lines.add(TreasureMaps.line(target, player.getX(), player.getZ(), player.getYRot()));
 		}
 		if (config.biome) {
 			Component name = newBiome(minecraft, pos);
