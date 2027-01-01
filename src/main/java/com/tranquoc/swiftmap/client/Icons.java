@@ -14,6 +14,8 @@ final class Icons {
 	static final Identifier WAYSTONE = image("waystone");
 	static final Identifier HOME = image("home");
 	static final Identifier METEOR = image("meteor");
+	static final Identifier CART = image("cart");
+	static final Identifier HIGHER = image("higher");
 	static final Identifier ROUND_FRAME = image("frame_round");
 	static final Identifier SQUARE_FRAME = image("frame_square");
 
@@ -38,6 +40,14 @@ final class Icons {
 
 	static void draw(GuiGraphicsExtractor graphics, Dots.Dot dot, double x, double y, int color) {
 		draw(graphics, dot.item() ? ITEM : DOT, x, y, dot.named() || dot.item() ? 7 : 5, 0, color);
+	}
+
+	// Xe mỏ có rương, kèm mũi tên nhỏ nếu nằm ở tầng trên hoặc tầng dưới mình.
+	static void cart(GuiGraphicsExtractor graphics, double x, double y, int size, double above) {
+		draw(graphics, CART, x, y, size, 0, -1);
+		if (Math.abs(above) >= 3) {
+			draw(graphics, HIGHER, x + size / 2.0 + 1, y, size / 2 + 1, above > 0 ? 0 : Math.PI, -1);
+		}
 	}
 
 	static void draw(GuiGraphicsExtractor graphics, Waypoints.Waypoint point, double x, double y, int size) {

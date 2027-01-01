@@ -324,6 +324,15 @@ final class WorldMapScreen extends McScreen {
 				label(graphics, Component.translatable("swiftmap.meteor"), x, y - 18);
 			}
 		}
+		Vec3 me = minecraft.player == null ? Vec3.ZERO : minecraft.player.position();
+		for (Carts.Cart cart : Carts.in(dimension, me.x, me.y, me.z)) {
+			double x = screenX(cart.pos().getX() + 0.5);
+			double y = screenY(cart.pos().getZ() + 0.5);
+			Icons.cart(graphics, x, y, 12, here ? cart.pos().getY() - me.y : 0);
+			if (near(x, y, mouseX, mouseY)) {
+				label(graphics, Component.translatable("swiftmap.cart", cart.pos().getY()), x, y - 17);
+			}
+		}
 		for (Waypoints.Waypoint point : Waypoints.all()) {
 			if (point.shown && point.dimension.equals(dimension)) {
 				double x = screenX(point.x + 0.5);
@@ -430,10 +439,13 @@ final class WorldMapScreen extends McScreen {
 				crater = one;
 			}
 		}
-		Meteors.Crater meteor = crater;
-		Structures.Found place = meteor != null ? null : pointed;
-		int blockX = meteor != null ? meteor.x : place != null ? place.x() : Mth.floor(worldX(x));
-		int blockZ = meteor != null ? meteor.z : place != null ? place.z() : Mth.floor(worldZ(y));
+		Vec3 me = minecraft.player.position();
+		Carts.Cart cart = Carts.in(MapSession.viewDimension().identifier().toString(), me.x, me.y, me.z).stream()
+				.filter(one -> near(screenX(one.pos().getX() + 0.5), screenY(one.pos().getZ() + 0.5), x, y)).findFirst().orElse(null);
+		Meteors.Crater meteor = cart != null ? null : crater;
+		Structures.Found place = cart != null || meteor != null ? null : pointed;
+		int blockX = cart != null ? cart.pos().getX() : meteor != null ? meteor.x : place != null ? place.x() : Mth.floor(worldX(x));
+		int blockZ = cart != null ? cart.pos().getZ() : meteor != null ? meteor.z : place != null ? place.z() : Mth.floor(worldZ(y));
 		menuX = x;
 		menuY = y;
 		Waypoints.Waypoint picked = null;
@@ -460,11 +472,13 @@ final class WorldMapScreen extends McScreen {
 				item("swiftmap.teleport", () -> teleport(point.x, point.y, point.z));
 			}
 		} else {
-			item("swiftmap.new_here", () -> withHeight(blockX, blockZ, height -> {
+			item("swiftmap.new_here", () -> withHeight(cart, blockX, blockZ, height -> {
 				Waypoints.Waypoint point = SwiftMapClient.newWaypoint(blockX, height, blockZ);
 				point.dimension = MapSession.viewDimension().identifier().toString();
 				if (place != null) {
 					point.name = StructureMarks.look(place.id()).name().getString();
+				} else if (cart != null) {
+					point.name = Component.translatable("entity.minecraft.chest_minecart").getString();
 				} else if (meteor != null) {
 					point.name = Component.translatable("swiftmap.meteor").getString();
 				}
@@ -480,7 +494,7 @@ final class WorldMapScreen extends McScreen {
 				});
 			}
 			if (teleport) {
-				item("swiftmap.teleport", () -> withHeight(blockX, blockZ, height -> teleport(blockX, height, blockZ)));
+				item("swiftmap.teleport", () -> withHeight(cart, blockX, blockZ, height -> teleport(blockX, height, blockZ)));
 			}
 		}
 		int left = Math.min(x + 6, width - 122);
@@ -501,7 +515,11 @@ final class WorldMapScreen extends McScreen {
 	}
 
 	// Độ cao mặt đất do luồng bản đồ trả lời; chỗ chưa khám phá thì lấy độ cao của mình.
-	private void withHeight(int x, int z, java.util.function.IntConsumer then) {
+	private void withHeight(Carts.@Nullable Cart cart, int x, int z, java.util.function.IntConsumer then) {
+		if (cart != null) {
+			then.accept(cart.pos().getY());
+			return;
+		}
 		MapSession.worker().heightAt(x, z).thenAccept(found -> minecraft.execute(() -> {
 			if (minecraft.gui.screen() == this && minecraft.player != null) {
 				then.accept(found == null ? minecraft.player.getBlockY() : found + 1);

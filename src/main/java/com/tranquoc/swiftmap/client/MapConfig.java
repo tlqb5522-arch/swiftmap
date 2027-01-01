@@ -51,6 +51,8 @@ public final class MapConfig {
 	public int structures = 2;
 	// Hố thiên thạch rơi (Soulfellow Extras báo sang).
 	public boolean meteors = true;
+	// Xe mỏ có rương chưa mở, khi đã tới khu mỏ bỏ hoang.
+	public boolean carts = true;
 	public boolean waypointsInWorld = true;
 	public boolean deathPoint = true;
 	// Chế độ 3D: số chunk nhìn được từ tâm ra mép, và có làm nổi quặng không.

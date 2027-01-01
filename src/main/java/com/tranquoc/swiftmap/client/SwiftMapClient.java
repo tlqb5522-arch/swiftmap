@@ -39,6 +39,7 @@ public final class SwiftMapClient implements ClientModInitializer {
 		fartherKey = key("farther", InputConstants.KEY_LBRACKET, category);
 		toggleKey = key("toggle", InputConstants.UNKNOWN.getValue(), category);
 		Meteors.listen();
+		Carts.listen();
 		ClientChunkEvents.CHUNK_LOAD.register(MapSession::chunkLoaded);
 		ClientTickEvents.END_CLIENT_TICK.register(SwiftMapClient::tick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> MapSession.worker().close(5000));
@@ -59,6 +60,9 @@ public final class SwiftMapClient implements ClientModInitializer {
 		if (++ticks % 5 == 0) {
 			Dots.refresh(minecraft);
 			Meteors.visit(minecraft.player);
+		}
+		if (ticks % 20 == 0) {
+			Carts.refresh(minecraft);
 		}
 		if (ticks % 40 == 0) {
 			WaystonesLink.refresh(minecraft);

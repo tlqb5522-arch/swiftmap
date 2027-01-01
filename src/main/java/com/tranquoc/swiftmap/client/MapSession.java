@@ -130,6 +130,7 @@ public final class MapSession {
 			Meteors.open(null);
 			TakenStones.open(null);
 			CompanionLink.clear();
+			Carts.clear();
 			WaystonesLink.clear();
 			StructureMarks.leave();
 			return;

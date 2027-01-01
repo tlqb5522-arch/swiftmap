@@ -45,6 +45,7 @@ final class MapConfigScreen extends McScreen {
 		toggle("unseen_waystones", () -> config.unseenWaystones, on -> config.unseenWaystones = on);
 		toggle("meteors", () -> config.meteors, on -> config.meteors = on);
 		choice("structures", () -> Component.translatable("swiftmap.structures." + config.structures), () -> config.structures = (config.structures + 1) % 3);
+		toggle("carts", () -> config.carts, on -> config.carts = on);
 		toggle("in_world", () -> config.waypointsInWorld, on -> config.waypointsInWorld = on);
 		toggle("death", () -> config.deathPoint, on -> config.deathPoint = on);
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, pressed -> onClose()).bounds(width / 2 - 75, height - 26, 150, 20).build());
