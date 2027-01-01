@@ -47,7 +47,8 @@ final class Minimap {
 		double sin = Math.sin(angle);
 		float half = config.size / 2f;
 		float scale = half / config.radius;
-		List<Component> lines = lines(minecraft, config, player);
+		TreasureMaps.Target following = TreasureMaps.followed(MapSession.dimension(), here.x, here.z);
+		List<Component> lines = lines(minecraft, config, player, following);
 		int textHeight = lines.isEmpty() ? 0 : lines.size() * 10 + TEXT_GAP - 3;
 		boolean right = (config.corner & 1) == 1;
 		boolean bottom = (config.corner & 2) == 2;
@@ -109,7 +110,6 @@ final class Minimap {
 			first = false;
 		}
 		// Đích bản đồ kho báu: tấm đang đi theo thì ghim ở mép.
-		TreasureMaps.Target following = TreasureMaps.followed(dimension, here.x, here.z);
 		for (TreasureMaps.Target target : TreasureMaps.in(dimension)) {
 			mark(config, target.x() + 0.5 - here.x, target.z() + 0.5 - here.z, scale, cos, sin, edge, target == following, (x, y) -> Icons.draw(graphics, Icons.TARGET, cx + x, cy + y, 9, 0, -1));
 		}
@@ -136,6 +136,9 @@ final class Minimap {
 			// Nền mờ để chữ trắng vẫn đọc được trên tuyết, lửa.
 			graphics.fill(x - 2, y - 1, x + width + 2, y + 9, 0x70101418);
 			graphics.text(font, lines.get(i), x, y, 0xFFFFFFFF);
+			if (following != null && i == (config.coordinates ? 1 : 0)) {
+				TreasureMaps.arrow(graphics, following, here.x, here.z, player.getViewYRot(partial), x + 4, y + 4);
+			}
 		}
 		if (names) {
 			NearbyNames.draw(graphics, font, here, angle, config, right, bottom, left, bottom ? top - 4 : top + config.size + 5 + textHeight);
@@ -209,15 +212,14 @@ final class Minimap {
 		graphics.pose().popMatrix();
 	}
 
-	private static List<Component> lines(Minecraft minecraft, MapConfig config, LocalPlayer player) {
+	private static List<Component> lines(Minecraft minecraft, MapConfig config, LocalPlayer player, TreasureMaps.@Nullable Target target) {
 		List<Component> lines = new ArrayList<>(4);
 		BlockPos pos = player.blockPosition();
 		if (config.coordinates) {
 			lines.add(Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
 		}
-		TreasureMaps.Target target = TreasureMaps.followed(MapSession.dimension(), player.getX(), player.getZ());
 		if (target != null) {
-			lines.add(TreasureMaps.line(target, player.getX(), player.getZ(), player.getYRot()));
+			lines.add(TreasureMaps.line(target, player.getX(), player.getZ()));
 		}
 		if (config.biome) {
 			Component name = newBiome(minecraft, pos);
