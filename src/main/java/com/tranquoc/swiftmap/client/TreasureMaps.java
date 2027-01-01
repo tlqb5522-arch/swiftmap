@@ -96,7 +96,7 @@ final class TreasureMaps {
 			return;
 		}
 		double way = Math.atan2(-(target.x() + 0.5 - x), target.z() + 0.5 - z);
-		Icons.draw(graphics, Icons.HIGHER, atX, atY, 8, way - Math.toRadians(yaw), -1);
+		Icons.draw(graphics, Icons.ARROW, atX, atY, 10, way - Math.toRadians(yaw), 0xFFFFD24A);
 	}
 
 	static void refresh(Minecraft minecraft) {
