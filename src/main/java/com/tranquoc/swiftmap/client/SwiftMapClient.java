@@ -59,6 +59,7 @@ public final class SwiftMapClient implements ClientModInitializer {
 		}
 		if (++ticks % 5 == 0) {
 			Dots.refresh(minecraft);
+			TreasureMaps.refresh(minecraft);
 			Meteors.visit(minecraft.player);
 		}
 		if (ticks % 20 == 0) {

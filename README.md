@@ -14,6 +14,7 @@ Bản đồ nhỏ và bản đồ thế giới nhẹ cho Fabric (26.3, 26.4), ch
 - Có Soulfellow Extras thì cỏ, lá trên bản đồ đổi màu theo mùa cùng công thức với trong game, kể cả chỗ ở xa. Bản đồ lưu màu gốc, loại cây nằm ở kênh alpha (`core/SeasonColors`).
 - Trụ dịch chuyển (Waystones) chưa kích hoạt trong 512 khối hiện màu cam, cái gần nhất ghim ở mép bản đồ nhỏ (chơi đơn, trụ phải nằm trong vùng game đã tải).
 - Tới khu mỏ bỏ hoang thì mọi Xe mỏ có rương chưa mở của khu mỏ đó hiện trên bản đồ, mũi tên nhỏ báo xe ở tầng trên hay tầng dưới, cái gần nhất ghim ở mép; mở rương rồi thì mất dấu (`client/Carts`). Trên máy chủ thì chỉ báo xe trong 48 khối.
+- Bản đồ kho báu, bản đồ khám phá có trong túi: dấu X hiện trên bản đồ nhỏ, bản đồ lớn; tấm cầm gần đây nhất được ghim ở mép, có dòng hướng + khoảng cách + tọa độ và dấu ngoài cảnh vật. Trên tấm bản đồ cầm tay có đường chấm từ chỗ mình tới đích, dấu của mình to hơn khi đứng ngoài khung (`client/TreasureMaps`, `mixin/MapRendererMixin`).
 - Xem 3D (nút góc trái trên bản đồ lớn, hoặc chuột phải chọn "Xem 3D ở đây"): khối ba chiều ở chỗ đã khám phá, thanh kéo bên phải cắt từng lát theo Y, dưới lát cắt giữ nguyên đá đặc nên thấy quặng và hang. Vẽ bằng CPU ở luồng nền (`core/cube`), không đụng tới shader. Trên máy chủ thì chỉ người có quyền quản trị mở được.
 - Phím: M bản đồ lớn, N tạo điểm, U danh sách điểm, `[` `]` thu phóng bản đồ nhỏ.
 

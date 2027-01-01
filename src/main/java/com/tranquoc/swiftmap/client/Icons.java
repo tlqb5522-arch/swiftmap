@@ -14,6 +14,7 @@ final class Icons {
 	static final Identifier WAYSTONE = image("waystone");
 	static final Identifier HOME = image("home");
 	static final Identifier METEOR = image("meteor");
+	static final Identifier TARGET = image("target");
 	static final Identifier CART = image("cart");
 	static final Identifier HIGHER = image("higher");
 	static final Identifier ROUND_FRAME = image("frame_round");
