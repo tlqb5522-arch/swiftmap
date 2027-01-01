@@ -28,6 +28,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 public class SwiftMapGameTest {
 	// Quét, gửi ảnh, lưu ra đĩa rồi mở lại phải ra đúng ảnh cũ.
+	// Các bài thử đứng cạnh nhau theo trục X và cùng đặt khối, nên mỗi bài lấy một chunk riêng theo trục Z.
 	@GameTest
 	public void savesAndReloads(GameTestHelper helper) throws Exception {
 		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(BlockPos.ZERO));
@@ -87,7 +88,7 @@ public class SwiftMapGameTest {
 	// Trong hang: thấy nền hang, không thấy mặt đất; mặt đất vẫn được vẽ tiếp vào lớp riêng.
 	@GameTest
 	public void drawsCavesAndSurfaceTogether(GameTestHelper helper) throws Exception {
-		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(32, 0, 0)));
+		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(0, 0, 64)));
 		BlockPos corner = chunk.getPos().getWorldPosition();
 		for (int x = 0; x < 16; x++) {
 			for (int z = 0; z < 16; z++) {
@@ -123,7 +124,7 @@ public class SwiftMapGameTest {
 	// Dựng từ tệp thế giới phải ra đúng như quét chunk đang mở.
 	@GameTest(maxTicks = 400)
 	public void buildsFromSavedWorld(GameTestHelper helper) throws Exception {
-		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(64, 0, 0)));
+		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(0, 0, 128)));
 		for (int i = 0; i < 256; i++) {
 			helper.getLevel().setBlockAndUpdate(chunk.getPos().getWorldPosition().offset(i & 15, 180 + i % 5, i >> 4),
 					(i % 3 == 0 ? Blocks.GRASS_BLOCK : i % 3 == 1 ? Blocks.WATER : Blocks.OAK_LEAVES).defaultBlockState());
@@ -191,7 +192,7 @@ public class SwiftMapGameTest {
 	// Mùa Thu, Đông tô lại đúng cỏ và chỗ phủ tuyết mùa; đá để trần thì không đổi. Tuyết mùa không được lưu thành màu trắng.
 	@GameTest
 	public void recolorsBySeason(GameTestHelper helper) throws Exception {
-		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(96, 0, 0)));
+		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(0, 0, 192)));
 		BlockPos corner = chunk.getPos().getWorldPosition().offset(0, 200, 0);
 		for (int x = 0; x < 16; x++) {
 			for (int z = 0; z < 16; z++) {
@@ -276,7 +277,7 @@ public class SwiftMapGameTest {
 	// Chế độ 3D: nhìn thẳng xuống, lát cắt ở đâu thì thấy khối ở đó, kể cả quặng nằm kín trong đá; hang thì thấy đáy.
 	@GameTest
 	public void slicesSolidStone(GameTestHelper helper) {
-		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(BlockPos.ZERO));
+		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(0, 0, 256)));
 		BlockPos corner = chunk.getPos().getWorldPosition();
 		for (BlockPos pos : BlockPos.betweenClosed(corner.offset(0, 200, 0), corner.offset(15, 220, 15))) {
 			helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
