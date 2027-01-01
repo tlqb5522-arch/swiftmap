@@ -223,10 +223,12 @@ final class WorldMapScreen extends McScreen {
 		return children().stream().anyMatch(widget -> widget.isMouseOver(mouseX, mouseY));
 	}
 
-	// Bảng nhỏ cạnh con trỏ: tên công trình đang trỏ, tên quần xã hoặc tên hang, và Y nếu đang xem một tầng.
+	// Bảng nhỏ cạnh con trỏ: tên xe mỏ hoặc công trình đang trỏ, tên quần xã hoặc tên hang, và Y nếu đang xem một tầng.
 	private void hint(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int blockX, int blockZ) {
 		List<Component> lines = new ArrayList<>(3);
-		if (pointed != null) {
+		if (pointedCart != null) {
+			lines.add(Component.translatable("swiftmap.cart", pointedCart.pos().getY()));
+		} else if (pointed != null) {
 			lines.add(StructureMarks.look(pointed.id()).name());
 		}
 		lines.addAll(Biomes.at(MapSession.viewDimension(), blockX, blockZ));
@@ -240,11 +242,12 @@ final class WorldMapScreen extends McScreen {
 		graphics.nextStratum();
 		graphics.fill(x, y, x + wide, y + tall, 0xD0101418);
 		for (int i = 0; i < lines.size(); i++) {
-			graphics.text(font, lines.get(i), x + 3, y + 2 + i * 10, pointed != null && i == 0 ? 0xFFFFD24A : 0xFFFFFFFF);
+			graphics.text(font, lines.get(i), x + 3, y + 2 + i * 10, (pointedCart != null || pointed != null) && i == 0 ? 0xFFFFD24A : 0xFFFFFFFF);
 		}
 	}
 
 	private Structures.@Nullable Found pointed;
+	private Carts.@Nullable Cart pointedCart;
 
 	// Thu nhỏ thì bớt công trình vụn trước, và bỏ cái nằm chồng lên cái đã vẽ.
 	private void structures(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -324,13 +327,14 @@ final class WorldMapScreen extends McScreen {
 				label(graphics, Component.translatable("swiftmap.meteor"), x, y - 18);
 			}
 		}
+		pointedCart = null;
 		Vec3 me = minecraft.player == null ? Vec3.ZERO : minecraft.player.position();
 		for (Carts.Cart cart : Carts.in(dimension, me.x, me.y, me.z)) {
 			double x = screenX(cart.pos().getX() + 0.5);
 			double y = screenY(cart.pos().getZ() + 0.5);
 			Icons.cart(graphics, x, y, 12, here ? cart.pos().getY() - me.y : 0);
-			if (near(x, y, mouseX, mouseY)) {
-				label(graphics, Component.translatable("swiftmap.cart", cart.pos().getY()), x, y - 17);
+			if (pointedCart == null && near(x, y, mouseX, mouseY)) {
+				pointedCart = cart;
 			}
 		}
 		for (Waypoints.Waypoint point : Waypoints.all()) {
