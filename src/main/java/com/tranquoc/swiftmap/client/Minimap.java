@@ -98,6 +98,16 @@ final class Minimap {
 			mark(config, crater.x + 0.5 - here.x, crater.z + 0.5 - here.z, scale, cos, sin, edge, crater == closest,
 					(x, y) -> Icons.draw(graphics, Icons.METEOR, cx + x, cy + y, 10, 0, -1));
 		}
+		// Xe mỏ có rương chưa mở; ở dưới hang thì xe gần nhất ghim ở mép. Lên mặt đất rồi thì thôi, trừ khu mỏ lộ thiên.
+		boolean first = !MapSession.onSurface();
+		for (Carts.Cart cart : Carts.in(dimension, here.x, here.y, here.z)) {
+			double above = cart.pos().getY() - here.y;
+			if (MapSession.onSurface() && Math.abs(above) > 8) {
+				continue;
+			}
+			mark(config, cart.pos().getX() + 0.5 - here.x, cart.pos().getZ() + 0.5 - here.z, scale, cos, sin, edge, first, (x, y) -> Icons.cart(graphics, cx + x, cy + y, 9, above));
+			first = false;
+		}
 		for (Waypoints.Waypoint point : Waypoints.all()) {
 			if (point.shown && point.dimension.equals(dimension)) {
 				mark(config, point.x + 0.5 - here.x, point.z + 0.5 - here.z, scale, cos, sin, edge, true, (x, y) -> Icons.draw(graphics, point, cx + x, cy + y, 9));
